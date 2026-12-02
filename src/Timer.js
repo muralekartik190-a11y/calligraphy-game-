@@ -3,12 +3,21 @@ export class Timer {
     this.duration = duration;
     this.maximum = maximum;
     this.remaining = duration;
+    this.warningPhase = 0;
   }
 
   reset(duration = this.duration, maximum = this.maximum) {
     this.duration = duration;
     this.maximum = maximum;
     this.remaining = duration;
+    this.warningPhase = 0;
+  }
+
+  configureLevel(duration, maximum) {
+    this.duration = duration;
+    this.maximum = maximum;
+    this.remaining = Math.min(this.remaining, maximum, duration);
+    this.warningPhase = 0;
   }
 
   extend(seconds) {
@@ -18,13 +27,19 @@ export class Timer {
   }
 
   update(dt, active) {
-    if (active && this.remaining > 0) {
-      this.remaining = Math.max(0, this.remaining - dt);
-    }
+    if (!active || this.remaining <= 0) return;
+    const step = Math.max(0, dt);
+    this.remaining = Math.max(0, this.remaining - step);
+    if (this.remaining < 15) this.warningPhase += step * (this.remaining < 10 ? 11 : 5);
+    else this.warningPhase = 0;
   }
 
   get expired() {
     return this.remaining <= 0;
+  }
+
+  get warningPulse() {
+    return (Math.sin(this.warningPhase) + 1) / 2;
   }
 
   get display() {

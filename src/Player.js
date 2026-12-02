@@ -10,13 +10,15 @@ export class Player {
     this.friction = 5.2;
     this.maxSpeed = 255;
     this.aim = null;
+    this.blockedByInk = false;
   }
 
   setAim(point) {
     this.aim = point;
   }
 
-  update(dt, input) {
+  update(dt, input, activeSpills = []) {
+    this.blockedByInk = false;
     const movement = input.movement;
     if (this.aim) {
       const dx = this.aim.x - this.x;
@@ -41,8 +43,30 @@ export class Player {
       this.vx = (this.vx / speed) * this.maxSpeed;
       this.vy = (this.vy / speed) * this.maxSpeed;
     }
-    this.x = clamp(this.x + this.vx * dt, 190, 790);
-    this.y = clamp(this.y + this.vy * dt, 175, 450);
+    const nextX = clamp(this.x + this.vx * dt, 190, 790);
+    if (this.canMoveTo(nextX, this.y, activeSpills)) this.x = nextX;
+    else {
+      this.vx = 0;
+      this.blockedByInk = true;
+    }
+
+    const nextY = clamp(this.y + this.vy * dt, 175, 450);
+    if (this.canMoveTo(this.x, nextY, activeSpills)) this.y = nextY;
+    else {
+      this.vy = 0;
+      this.blockedByInk = true;
+    }
+  }
+
+  canMoveTo(x, y, activeSpills) {
+    const playerRadius = 18;
+    return activeSpills.every((spill) => {
+      const clearance = spill.radius + playerRadius;
+      const nextDistance = Math.hypot(x - spill.x, y - spill.y);
+      if (nextDistance >= clearance) return true;
+      const currentDistance = Math.hypot(this.x - spill.x, this.y - spill.y);
+      return currentDistance < clearance && nextDistance > currentDistance;
+    });
   }
 
   reset() {
@@ -51,5 +75,6 @@ export class Player {
     this.vx = 0;
     this.vy = 0;
     this.aim = null;
+    this.blockedByInk = false;
   }
 }

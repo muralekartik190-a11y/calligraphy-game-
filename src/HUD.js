@@ -1,27 +1,61 @@
 export class HUD {
   draw(ctx, state) {
-    this.panel(ctx, 22, 18, 245, 76);
+    this.panel(ctx, 22, 18, 245, 80);
     ctx.fillStyle = "#72563a";
     ctx.font = "10px 'DM Mono', monospace";
-    ctx.fillText(`STUDY 0${state.level.level}`, 39, 39);
+    ctx.fillText(`STUDY 0${state.level.level}`, 39, 35);
     ctx.fillStyle = "#3e3024";
-    ctx.font = "600 17px Georgia, serif";
-    ctx.fillText(state.level.difficulty.label, 39, 62);
+    ctx.font = "600 15px Georgia, serif";
+    ctx.fillText(state.level.difficulty.label, 39, 54);
     ctx.fillStyle = "#816442";
-    ctx.font = "10px 'DM Mono', monospace";
-    ctx.fillText(`CAPTURES  ${state.level.capturesInLevel} / ${state.level.capturesToAdvance}`, 39, 80);
+    ctx.font = "9px 'DM Mono', monospace";
+    ctx.fillText(`CAPTURES  ${state.level.capturesInLevel} / ${state.level.capturesToAdvance}`, 39, 71);
+    const targetProgress = state.level.level === 1
+      ? `TARGET ${state.targets.targets.length}  ·  R RESTART  ·  ESC PAUSE`
+      : `L ${state.level.laneCaptures[0]}  R ${state.level.laneCaptures[1]} · NEXT ${state.level.requiredLaneLabel} · R/ESC`;
+    ctx.font = "8px 'DM Mono', monospace";
+    ctx.fillText(targetProgress, 39, 87);
 
-    this.panel(ctx, 772, 18, 166, 76);
+    this.panel(ctx, 772, 18, 166, 80);
+    if (state.timer.remaining <= 10) {
+      ctx.save();
+      const urgency = 0.06 + state.timer.warningPulse * 0.15;
+      ctx.fillStyle = `rgba(157, 50, 37, ${urgency})`;
+      ctx.fillRect(772, 18, 166, 80);
+      ctx.strokeStyle = `rgba(157, 50, 37, ${0.35 + state.timer.warningPulse * 0.55})`;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(773, 19, 164, 78);
+      ctx.restore();
+    }
     ctx.fillStyle = "#72563a";
     ctx.font = "10px 'DM Mono', monospace";
     ctx.fillText("STUDIO CLOCK", 789, 37);
     ctx.fillStyle = state.timer.remaining < 15 ? "#9d3e2e" : "#3e3024";
     ctx.font = "600 21px 'DM Mono', monospace";
+    if (state.timer.remaining <= 10) {
+      ctx.shadowColor = "#b54734";
+      ctx.shadowBlur = 4 + state.timer.warningPulse * 9;
+    }
     ctx.fillText(state.timer.display, 789, 61);
+    ctx.shadowBlur = 0;
     ctx.fillStyle = "#816442";
     ctx.font = "8px 'DM Mono', monospace";
     ctx.fillText(`SCORE ${String(state.score).padStart(4, "0")}  CAP ${state.scoring.successfulCaptures}`, 789, 76);
-    ctx.fillText(`ACCURACY ${Math.round(state.scoring.accuracy)}%`, 789, 88);
+    ctx.fillText(`ACCURACY ${Math.round(state.scoring.accuracy)}%`, 789, 91);
+
+    this.panel(ctx, 280, 18, 400, 80);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#72563a";
+    ctx.font = "9px 'DM Mono', monospace";
+    ctx.fillText("G1197 · CALLIGRAPHY APERTURE", 480, 35);
+    ctx.fillStyle = "#3e3024";
+    ctx.font = "9px 'DM Mono', monospace";
+    ctx.fillText(state.tutorial, 480, 54);
+    ctx.fillStyle = state.hazards.phaseName === "active" ? "#a43f2e" :
+      state.hazards.phaseName === "warning" ? "#9a6b27" : "#80694a";
+    ctx.font = "8px 'DM Mono', monospace";
+    ctx.fillText(state.level.difficulty.activeHazards ? state.hazards.warning : "INK HAZARDS OFF · TUTORIAL STUDIO", 480, 85);
+    ctx.textAlign = "start";
 
     this.panel(ctx, 22, 506, 916, 74, 0.9);
     this.drawReadout(ctx, 41, 530, "IRIS OPENING", `${Math.round(state.aperture.radius)} mm`, state.aperture.radius / state.aperture.maximumRadius);
@@ -31,13 +65,17 @@ export class HUD {
     const feedback = state.feedback;
     ctx.fillStyle = feedback.aligned ? "#42715a" : "#72563a";
     ctx.font = "bold 9px 'DM Mono', monospace";
-    ctx.fillText(`${feedback.text} · ${state.focusResult.sharpness}%`, 701, 529);
+    ctx.fillText(
+      `${feedback.classification.toUpperCase()} · FOCUS ${Math.round(state.focusResult.focusAccuracy * 100)}% · SHARP ${state.focusResult.sharpness}%`,
+      701,
+      529
+    );
     ctx.fillStyle = "#8b765b";
     ctx.font = "8px 'DM Mono', monospace";
-    ctx.fillText(`DIST ${Math.round(state.focusResult.distance)} px  ·  SILHOUETTE ${state.focusResult.sizeRatio.toFixed(2)}× IRIS`, 701, 542);
-    ctx.fillText("WASD / ARROWS MOVE   ·   RIGHT-DRAG AIM", 701, 555);
-    ctx.fillText("WHEEL / - + IRIS   ·   Q E FOCUS   ·   CLICK / SPACE CAPTURE", 701, 566);
-    ctx.fillText("R RESTART   ·   ESC PAUSE", 701, 577);
+    ctx.fillText(feedback.text, 701, 542);
+    ctx.fillText(`DIST ${Math.round(state.focusResult.distance)} px  ·  SIZE ${state.focusResult.sizeRatio.toFixed(2)}× IRIS`, 701, 554);
+    ctx.fillText("MOVE WASD / ARROWS   ·   AIM RIGHT-DRAG", 701, 565);
+    ctx.fillText("WHEEL IRIS · Q / E FOCUS · CLICK / SPACE CAPTURE", 701, 576);
 
     if (state.paused || state.gameOver || state.level.complete) {
       this.drawOverlay(ctx, state);

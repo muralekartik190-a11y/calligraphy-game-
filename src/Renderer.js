@@ -17,16 +17,18 @@ export class Renderer {
 
   render(state, dt) {
     this.elapsed += dt;
-    this.drawStudio();
+    this.drawStudio(state.level);
     this.drawParticles();
+    this.drawInkSpills(state.hazards);
     this.drawTargets(state.targets.targets, state.focusResult);
     this.drawAperture(state.player, state.aperture, state.feedback);
     this.drawCameraFlash(state.aperture.captureFlash);
+    this.drawTimerUrgency(state.timer);
     this.hud.draw(this.ctx, state);
     state.effects.draw(this.ctx);
   }
 
-  drawStudio() {
+  drawStudio(level) {
     const ctx = this.ctx;
     const paper = ctx.createLinearGradient(0, 0, 960, 600);
     paper.addColorStop(0, "#e5d3aa");
@@ -53,6 +55,7 @@ export class Renderer {
       ctx.stroke();
     }
 
+    this.drawLaneLayout(level);
     this.drawStain(122, 161, 52, 0.15);
     this.drawStain(833, 352, 70, 0.09);
     ctx.strokeStyle = "rgba(111, 76, 43, .22)";
@@ -73,6 +76,29 @@ export class Renderer {
     this.drawStudioTools();
     this.drawDesk();
     this.drawVignette();
+  }
+
+  drawLaneLayout(level) {
+    if (level.level !== 2) return;
+    const ctx = this.ctx;
+    ctx.fillStyle = "rgba(80, 57, 35, .035)";
+    ctx.fillRect(72, 126, 400, 352);
+    ctx.fillStyle = "rgba(255, 246, 220, .08)";
+    ctx.fillRect(488, 126, 400, 352);
+    ctx.strokeStyle = "rgba(91, 63, 39, .24)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 7]);
+    ctx.beginPath();
+    ctx.moveTo(480, 126);
+    ctx.lineTo(480, 478);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(91, 63, 39, .56)";
+    ctx.font = "9px 'DM Mono', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("LEFT LANE", 272, 145);
+    ctx.fillText("RIGHT LANE", 688, 145);
+    ctx.textAlign = "start";
   }
 
   drawStain(x, y, radius, opacity) {
@@ -236,6 +262,60 @@ export class Renderer {
     });
   }
 
+  drawInkSpills(hazards) {
+    const ctx = this.ctx;
+    hazards.spills.forEach((spill) => {
+      if (spill.state === "inactive" || spill.radius <= 0) return;
+      ctx.save();
+      ctx.translate(spill.x, spill.y);
+      if (spill.state === "warning") {
+        const pulse = 0.55 + (Math.sin(this.elapsed * 9) + 1) * 0.2;
+        ctx.strokeStyle = `rgba(157, 76, 43, ${pulse})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(0, 0, spill.radius + 5, 0, TAU);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = `rgba(157, 76, 43, ${pulse})`;
+        ctx.font = "bold 16px 'DM Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("!", 0, 0);
+      } else {
+        const radius = spill.radius * (1 + Math.sin(this.elapsed * 3 + spill.lane) * 0.035);
+        const ink = ctx.createRadialGradient(-radius * 0.2, -radius * 0.25, 2, 0, 0, radius);
+        ink.addColorStop(0, "rgba(35, 29, 25, .92)");
+        ink.addColorStop(0.65, "rgba(39, 31, 26, .86)");
+        ink.addColorStop(1, "rgba(48, 34, 26, .14)");
+        ctx.fillStyle = ink;
+        ctx.beginPath();
+        for (let index = 0; index < 12; index += 1) {
+          const angle = (TAU * index) / 12;
+          const irregularity = 0.88 + ((index * 7 + spill.lane * 3) % 5) * 0.035;
+          const x = Math.cos(angle) * radius * irregularity;
+          const y = Math.sin(angle) * radius * irregularity * 0.78;
+          if (index === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "rgba(30, 25, 22, .58)";
+        ctx.beginPath();
+        ctx.ellipse(radius * 0.18, -radius * 0.1, radius * 0.25, radius * 0.13, -0.3, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = "rgba(36, 28, 23, .6)";
+        for (let index = 0; index < 4; index += 1) {
+          const angle = this.elapsed * 0.2 + (TAU * index) / 4;
+          ctx.beginPath();
+          ctx.arc(Math.cos(angle) * radius * 0.9, Math.sin(angle) * radius * 0.7, 2.2, 0, TAU);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    });
+  }
+
   drawTargets(targets, focusResult) {
     targets.forEach((target) => this.drawTarget(target, focusResult));
   }
@@ -247,7 +327,7 @@ export class Renderer {
     ctx.rotate(target.rotation);
     ctx.scale(target.scale, target.scale);
     const active = focusResult.target?.id === target.id;
-    const ready = active && focusResult.valid;
+    const ready = active && focusResult.valid && focusResult.captureAllowed !== false;
     ctx.strokeStyle = ready ? "rgba(65, 113, 90, .9)" : "rgba(64, 42, 29, .62)";
     ctx.lineWidth = 1 / target.scale;
     ctx.setLineDash([0.14, 0.22]);
@@ -382,6 +462,16 @@ export class Renderer {
     const ctx = this.ctx;
     ctx.fillStyle = `rgba(255, 245, 221, ${opacity * 0.28})`;
     ctx.fillRect(0, 0, 960, 600);
+  }
+
+  drawTimerUrgency(timer) {
+    if (timer.remaining > 10) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.strokeStyle = `rgba(151, 42, 34, ${0.12 + timer.warningPulse * 0.22})`;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, 954, 594);
+    ctx.restore();
   }
 
   drawAdjuster(ctx, x, y) {

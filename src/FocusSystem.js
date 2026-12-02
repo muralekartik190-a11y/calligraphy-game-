@@ -4,7 +4,7 @@ const clamp = (value) => Math.max(0, Math.min(1, value));
 const CLASS_RANK = { missed: 0, blurry: 1, clean: 2, perfect: 3 };
 
 export class FocusSystem {
-  evaluate(player, aperture, targets) {
+  evaluate(player, aperture, targets, activeSpills = []) {
     if (targets.length === 0) {
       return {
         target: null,
@@ -19,12 +19,18 @@ export class FocusSystem {
     }
 
     return targets
-      .map((target) => this.evaluateTarget(player, aperture, target))
+      .map((target) => this.evaluateTarget(player, aperture, target, activeSpills))
       .sort((a, b) => CLASS_RANK[b.classification] - CLASS_RANK[a.classification] || b.sharpness - a.sharpness)[0];
   }
 
-  evaluateTarget(player, aperture, target) {
+  evaluateTarget(player, aperture, target, activeSpills) {
     const collision = Collision.evaluate(player, aperture, target);
+    const inked = activeSpills.some((spill) =>
+      Math.hypot(target.x - spill.x, target.y - spill.y) < spill.radius + target.boundingRadius
+    );
+    const playerInInk = activeSpills.some((spill) =>
+      Math.hypot(player.x - spill.x, player.y - spill.y) < spill.radius + 18
+    );
     const centerLimit = aperture.radius * 0.44;
     const centered = collision.distance <= centerLimit;
     const centerAccuracy = clamp(1 - collision.distance / centerLimit);
@@ -36,7 +42,10 @@ export class FocusSystem {
 
     let classification = "clean";
     let reason = "ready";
-    if (!collision.fits) {
+    if (inked || playerInInk) {
+      classification = "missed";
+      reason = "ink";
+    } else if (!collision.fits) {
       classification = "missed";
       reason = "outside";
     } else if (!centered) {
@@ -62,7 +71,8 @@ export class FocusSystem {
       sharpness,
       classification,
       valid: classification === "clean" || classification === "perfect",
-      reason
+      reason,
+      interferedByInk: inked || playerInInk
     };
   }
 
@@ -71,6 +81,7 @@ export class FocusSystem {
     if (result.reason === "outside") return "BRING THE SILHOUETTE INTO THE IRIS";
     if (result.reason === "off-center") return "CENTER THE SILHOUETTE";
     if (result.reason === "focus") return "REFINE OPTICAL FOCUS";
+    if (result.reason === "ink") return "INK COVERS THE CAPTURE ROUTE";
     if (result.classification === "perfect") return "PERFECT ALIGNMENT";
     return "CLEAN FOCUS · CAPTURE READY";
   }

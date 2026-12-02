@@ -48,33 +48,38 @@ export class Target {
     this.baseScale = settings.targetScale * (0.86 + ((this.id * 7) % 4) * 0.08);
     this.scale = this.baseScale;
     this.focus = settings.focus + [-0.035, 0.015, 0.05][this.id % 3];
-    this.movementPattern = ["sweep", "orbit", "figure eight"][(this.id - 1) % 3];
+    this.lane = level.level === 2 ? this.slot : null;
+    this.movementPattern = level.level === 1
+      ? "gentle drift"
+      : ["sweep", "orbit"][(this.id - 1) % 2];
     this.phase = (this.id * 1.73 + this.slot * 2.21) % TAU;
     this.rotation = 0;
   }
 
   update(dt, level) {
     const speed = level.difficulty.speed;
-    const phaseRate = this.movementPattern === "orbit" ? 0.72 : this.movementPattern === "figure eight" ? 0.64 : 0.82;
+    const levelOne = level.level === 1;
+    const phaseRate = levelOne ? 0.52 : this.movementPattern === "orbit" ? 0.72 : 0.82;
     this.phase += dt * speed * phaseRate;
     const phase = this.phase;
     const slotOffset = this.slot * 1.1;
+    const laneCenter = this.lane === 0 ? 300 : this.lane === 1 ? 660 : 480;
+    const horizontalRange = levelOne ? 175 : 78;
+    const verticalRange = levelOne ? 52 : 70;
 
     if (this.movementPattern === "orbit") {
-      this.x = 480 + Math.cos(phase) * 165;
-      this.y = 308 + Math.sin(phase) * 88;
-      this.vx = -Math.sin(phase) * 165 * speed * phaseRate;
-      this.vy = Math.cos(phase) * 88 * speed * phaseRate;
-    } else if (this.movementPattern === "figure eight") {
-      this.x = 480 + Math.sin(phase) * 205;
-      this.y = 308 + Math.sin(phase * 2 + slotOffset) * 70;
-      this.vx = Math.cos(phase) * 205 * speed * phaseRate;
-      this.vy = Math.cos(phase * 2 + slotOffset) * 140 * speed * phaseRate;
+      const orbitX = levelOne ? 130 : 70;
+      const orbitY = levelOne ? 45 : 62;
+      this.x = laneCenter + Math.cos(phase) * orbitX;
+      this.y = 308 + Math.sin(phase) * orbitY;
+      this.vx = -Math.sin(phase) * orbitX * speed * phaseRate;
+      this.vy = Math.cos(phase) * orbitY * speed * phaseRate;
     } else {
-      this.x = 480 + Math.sin(phase) * 215;
-      this.y = 308 + Math.sin(phase * 0.76 + slotOffset) * 82;
-      this.vx = Math.cos(phase) * 215 * speed * phaseRate;
-      this.vy = Math.cos(phase * 0.76 + slotOffset) * 82 * 0.76 * speed * phaseRate;
+      const verticalRate = levelOne ? 0.62 : 0.76;
+      this.x = laneCenter + Math.sin(phase) * horizontalRange;
+      this.y = 308 + Math.sin(phase * verticalRate + slotOffset) * verticalRange;
+      this.vx = Math.cos(phase) * horizontalRange * speed * phaseRate;
+      this.vy = Math.cos(phase * verticalRate + slotOffset) * verticalRange * verticalRate * speed * phaseRate;
     }
 
     this.scale = this.baseScale * (1 + Math.sin(phase * 1.4 + this.id) * 0.045);

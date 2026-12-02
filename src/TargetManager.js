@@ -16,15 +16,15 @@ export class TargetManager {
     const index = this.targets.findIndex((target) => target.id === targetId);
     if (index < 0) return null;
     const [target] = this.targets.splice(index, 1);
-    this.targets.forEach((remaining, slot) => {
-      remaining.slot = slot;
-    });
     return target;
   }
 
   fill(level) {
     while (this.targets.length < level.difficulty.targetCount) {
-      const target = new Target(this.nextId, this.targets.length, level);
+      const slot = level.level === 2
+        ? [0, 1].find((lane) => !this.targets.some((target) => target.lane === lane))
+        : 0;
+      const target = new Target(this.nextId, slot, level);
       this.nextId += 1;
       this.targets.push(target);
     }
