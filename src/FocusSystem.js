@@ -18,19 +18,27 @@ export class FocusSystem {
       };
     }
 
-    return targets
-      .map((target) => this.evaluateTarget(player, aperture, target, activeSpills))
-      .sort((a, b) => CLASS_RANK[b.classification] - CLASS_RANK[a.classification] || b.sharpness - a.sharpness)[0];
+    let best = null;
+    for (const target of targets) {
+      const result = this.evaluateTarget(player, aperture, target, activeSpills);
+      if (!best ||
+        CLASS_RANK[result.classification] > CLASS_RANK[best.classification] ||
+        (CLASS_RANK[result.classification] === CLASS_RANK[best.classification] && result.sharpness > best.sharpness)) {
+        best = result;
+      }
+    }
+    return best;
   }
 
   evaluateTarget(player, aperture, target, activeSpills) {
     const collision = Collision.evaluate(player, aperture, target);
-    const inked = activeSpills.some((spill) =>
-      Math.hypot(target.x - spill.x, target.y - spill.y) < spill.radius + target.boundingRadius
-    );
-    const playerInInk = activeSpills.some((spill) =>
-      Math.hypot(player.x - spill.x, player.y - spill.y) < spill.radius + 18
-    );
+    let inked = false;
+    let playerInInk = false;
+    for (const spill of activeSpills) {
+      if (Math.hypot(target.x - spill.x, target.y - spill.y) < spill.radius + target.boundingRadius) inked = true;
+      if (Math.hypot(player.x - spill.x, player.y - spill.y) < spill.radius + 18) playerInInk = true;
+      if (inked && playerInInk) break;
+    }
     const centerLimit = aperture.radius * 0.44;
     const centered = collision.distance <= centerLimit;
     const centerAccuracy = clamp(1 - collision.distance / centerLimit);

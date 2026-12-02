@@ -1,10 +1,7 @@
 export class Collision {
   static evaluate(player, aperture, target) {
     const distance = Math.hypot(target.x - player.x, target.y - player.y);
-    const captureZone = target.worldCaptureZone;
-    const farthestPoint = Math.max(
-      ...captureZone.map((point) => Math.hypot(point.x - player.x, point.y - player.y))
-    );
+    const farthestPoint = target.farthestCapturePointDistance(player.x, player.y);
     return {
       distance,
       sizeRatio: target.boundingRadius / aperture.radius,

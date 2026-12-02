@@ -1,11 +1,30 @@
 import { HUD } from "./HUD.js";
+import { GAME_MODES, MENU_MODES } from "./GameModes.js";
 
 const TAU = Math.PI * 2;
+const GAMEPLAY_MODES = new Set([
+  GAME_MODES.PLAYING,
+  GAME_MODES.PAUSED,
+  GAME_MODES.LEVEL_COMPLETE,
+  GAME_MODES.GAME_OVER,
+  GAME_MODES.GAME_COMPLETE
+]);
 
 export class Renderer {
-  constructor(ctx) {
+  constructor(ctx, menuSystem) {
     this.ctx = ctx;
     this.hud = new HUD();
+    this.menuSystem = menuSystem;
+    this.backgroundCanvas = null;
+    this.backgroundCtx = null;
+    this.backgroundLevel = null;
+    const surface = ctx.canvas;
+    if (surface?.ownerDocument) {
+      this.backgroundCanvas = surface.ownerDocument.createElement("canvas");
+      this.backgroundCanvas.width = 960;
+      this.backgroundCanvas.height = 600;
+      this.backgroundCtx = this.backgroundCanvas.getContext("2d");
+    }
     this.particles = Array.from({ length: 28 }, (_, index) => ({
       x: (index * 173 + 87) % 950,
       y: (index * 97 + 31) % 460,
@@ -17,15 +36,33 @@ export class Renderer {
 
   render(state, dt) {
     this.elapsed += dt;
-    this.drawStudio(state.level);
+    this.drawBackground(state.level);
     this.drawParticles();
-    this.drawInkSpills(state.hazards);
-    this.drawTargets(state.targets.targets, state.focusResult);
-    this.drawAperture(state.player, state.aperture, state.feedback);
-    this.drawCameraFlash(state.aperture.captureFlash);
-    this.drawTimerUrgency(state.timer);
-    this.hud.draw(this.ctx, state);
-    state.effects.draw(this.ctx);
+    if (GAMEPLAY_MODES.has(state.mode)) {
+      this.drawInkSpills(state.hazards);
+      this.drawTargets(state.targets.targets, state.focusResult);
+      this.drawAperture(state.player, state.aperture, state.feedback);
+      this.drawCameraFlash(state.aperture.captureFlash);
+      this.drawTimerUrgency(state.timer);
+      this.hud.draw(this.ctx, state);
+      state.effects.draw(this.ctx);
+    }
+    if (MENU_MODES.has(state.mode)) this.menuSystem.draw(this.ctx, state, this.elapsed);
+  }
+
+  drawBackground(level) {
+    if (!this.backgroundCtx) {
+      this.drawStudio(level);
+      return;
+    }
+    if (this.backgroundLevel !== level.level) {
+      const foreground = this.ctx;
+      this.ctx = this.backgroundCtx;
+      this.drawStudio(level);
+      this.ctx = foreground;
+      this.backgroundLevel = level.level;
+    }
+    this.ctx.drawImage(this.backgroundCanvas, 0, 0);
   }
 
   drawStudio(level) {
@@ -317,7 +354,7 @@ export class Renderer {
   }
 
   drawTargets(targets, focusResult) {
-    targets.forEach((target) => this.drawTarget(target, focusResult));
+    for (const target of targets) this.drawTarget(target, focusResult);
   }
 
   drawTarget(target, focusResult) {

@@ -4,19 +4,30 @@ import { Aperture } from "../src/Aperture.js";
 import { ComboSystem } from "../src/ComboSystem.js";
 import { FocusSystem } from "../src/FocusSystem.js";
 import { Game } from "../src/Game.js";
+import { GAME_MODES } from "../src/GameModes.js";
 import { InkSpillSystem } from "../src/InkSpillSystem.js";
 import { LevelManager } from "../src/LevelManager.js";
+import { MenuSystem } from "../src/MenuSystem.js";
 import { Player } from "../src/Player.js";
 import { ScoringSystem } from "../src/ScoringSystem.js";
 import { TargetManager } from "../src/TargetManager.js";
 import { Timer } from "../src/Timer.js";
 
-function createGame() {
-  globalThis.window = { addEventListener() {} };
-  return new Game({
-    getContext: () => ({}),
+function createGame({ start = true, dpr = 1, coarse = false, touchControls = null } = {}) {
+  globalThis.window = {
+    addEventListener() {},
+    devicePixelRatio: dpr,
+    matchMedia: () => ({ matches: coarse })
+  };
+  const canvas = {
+    width: 960,
+    height: 600,
+    getContext: () => ({ setTransform() {} }),
     addEventListener() {}
-  });
+  };
+  const game = new Game(canvas, { touchControls });
+  if (start) game.startLevel(1);
+  return game;
 }
 
 test("target manager maintains multiple varied moving silhouette targets", () => {
@@ -185,11 +196,10 @@ test("only a valid capture scores and extends the countdown", () => {
   assert.equal(game.state.score, 215);
 
   const pausedTime = game.timer.remaining;
-  game.state.paused = true;
+  game.state.mode = GAME_MODES.PAUSED;
   game.update(5);
   assert.equal(game.timer.remaining, pausedTime);
-  game.state.paused = false;
-  game.state.gameOver = true;
+  game.state.mode = GAME_MODES.GAME_OVER;
   game.update(5);
   assert.equal(game.timer.remaining, pausedTime);
 });
@@ -206,7 +216,10 @@ test("four tutorial captures unlock the alternating split-lane challenge", () =>
   }
 
   assert.equal(game.level.level, 2);
+  assert.equal(game.state.mode, GAME_MODES.LEVEL_COMPLETE);
   assert.equal(game.level.capturesToAdvance, 6);
+  game.handleMenuAction("continue");
+  assert.equal(game.state.mode, GAME_MODES.PLAYING);
   assert.equal(game.timer.duration, 65);
   assert.equal(game.timer.remaining, 65);
   assert.deepEqual(game.targets.targets.map((target) => target.lane).sort(), [0, 1]);
@@ -232,8 +245,133 @@ test("countdown expiry ends play and freezes subsequent updates", () => {
   const game = createGame();
   game.timer.remaining = 0.02;
   game.update(0.05);
-  assert.equal(game.state.gameOver, true);
+  assert.equal(game.state.mode, GAME_MODES.GAME_OVER);
   assert.equal(game.timer.remaining, 0);
   game.update(5);
   assert.equal(game.timer.remaining, 0);
+});
+
+test("menu navigation, settings, pause, restart, and level selection work", () => {
+  const game = createGame({ start: false });
+  assert.equal(game.state.mode, GAME_MODES.MENU);
+  game.handleMenuKey({ key: "Enter", shiftKey: false });
+  assert.equal(game.state.mode, GAME_MODES.LEVEL_SELECT);
+  game.menu.moveSelection(GAME_MODES.LEVEL_SELECT, 1);
+  game.handleMenuKey({ key: "Enter", shiftKey: false });
+  assert.equal(game.state.mode, GAME_MODES.PLAYING);
+  assert.equal(game.level.level, 2);
+  assert.equal(game.targets.targets.length, 2);
+
+  const score = game.state.score;
+  game.handleEscape();
+  assert.equal(game.state.mode, GAME_MODES.PAUSED);
+  const frozenTime = game.timer.remaining;
+  game.update(3);
+  assert.equal(game.timer.remaining, frozenTime);
+  game.handleMenuAction("resume");
+  assert.equal(game.state.mode, GAME_MODES.PLAYING);
+  game.handleMenuAction("restart");
+  assert.equal(game.state.mode, GAME_MODES.PLAYING);
+  assert.equal(game.timer.remaining, 65);
+  assert.equal(game.state.score, 0);
+  assert.equal(score, 0);
+
+  game.handleMenuAction("menu");
+  game.handleMenuAction("settings");
+  const initialVolume = game.audio.volume;
+  game.handleMenuAction("mute");
+  assert.equal(game.audio.muted, true);
+  game.handleMenuAction("volumeUp");
+  assert.equal(game.audio.volume, initialVolume + 0.1);
+  game.handleMenuAction("volumeDown");
+  assert.ok(Math.abs(game.audio.volume - initialVolume) < 1e-10);
+  game.handleMenuAction("mute");
+  game.handleMenuAction("back");
+  game.handleMenuAction("instructions");
+  assert.equal(game.state.mode, GAME_MODES.INSTRUCTIONS);
+  game.handleMenuAction("startTutorial");
+  assert.equal(game.state.mode, GAME_MODES.PLAYING);
+  assert.equal(game.level.level, 1);
+});
+
+test("every menu button has a clickable hit area and level one starts from its button", () => {
+  const menu = new MenuSystem();
+  for (const mode of Object.values(GAME_MODES)) {
+    if (mode === GAME_MODES.PLAYING) continue;
+    const buttons = menu.buttons(mode);
+    assert.ok(buttons.length > 0, `${mode} should have buttons`);
+    for (const button of buttons) {
+      assert.equal(
+        menu.buttonAt(mode, { x: button.x + button.width / 2, y: button.y + button.height / 2 }),
+        button
+      );
+    }
+  }
+
+  const game = createGame({ start: false });
+  game.handleMenuAction("play");
+  const button = game.menu.buttons(game.state.mode).find((candidate) => candidate.id === "level1");
+  game.handlePointerClick({ x: button.x + button.width / 2, y: button.y + button.height / 2 });
+  assert.equal(game.state.mode, GAME_MODES.PLAYING);
+  assert.equal(game.level.level, 1);
+});
+
+test("level completion, game completion, retry, and replay screens have working actions", () => {
+  const game = createGame();
+  for (let capture = 0; capture < 4; capture += 1) {
+    const target = game.targets.targets[0];
+    target.x = game.player.x;
+    target.y = game.player.y;
+    target.rotation = 0;
+    target.focus = game.aperture.focus;
+    game.capture();
+  }
+  assert.equal(game.state.mode, GAME_MODES.LEVEL_COMPLETE);
+  game.handleMenuAction("continue");
+
+  for (let capture = 0; capture < 6; capture += 1) {
+    const target = game.targets.targets.find((candidate) => candidate.lane === game.level.requiredLane);
+    game.player.x = target.x;
+    game.player.y = target.y;
+    target.focus = game.aperture.focus;
+    game.capture();
+  }
+  assert.equal(game.state.mode, GAME_MODES.GAME_COMPLETE);
+  game.handleMenuAction("replay");
+  assert.equal(game.state.mode, GAME_MODES.PLAYING);
+  assert.equal(game.level.level, 1);
+
+  game.timer.remaining = 0;
+  game.update(0.01);
+  assert.equal(game.state.mode, GAME_MODES.GAME_OVER);
+  game.handleMenuAction("restart");
+  assert.equal(game.state.mode, GAME_MODES.PLAYING);
+  assert.equal(game.timer.remaining, 100);
+});
+
+test("high-DPI sizing, touch controls, and visibility pause preserve game state", () => {
+  const controls = { hidden: true };
+  const game = createGame({ dpr: 2, coarse: true, touchControls: controls });
+  assert.equal(game.canvas.width, 1920);
+  assert.equal(game.canvas.height, 1200);
+  assert.equal(game.touchEnabled, true);
+  game.updateTouchControls();
+  assert.equal(controls.hidden, false);
+  const startX = game.player.x;
+  game.handleTouchMovement("right", true);
+  game.update(0.25);
+  assert.ok(game.player.x > startX);
+  game.handleTouchMovement("right", false);
+  game.handleTouchAction("iris-up");
+  assert.ok(game.aperture.radius > 44);
+
+  globalThis.document = { hidden: true };
+  game.handleVisibilityChange();
+  assert.equal(game.state.mode, GAME_MODES.PAUSED);
+  const time = game.timer.remaining;
+  game.update(2);
+  assert.equal(game.timer.remaining, time);
+  globalThis.document.hidden = false;
+  game.handleVisibilityChange();
+  assert.equal(game.state.mode, GAME_MODES.PLAYING);
 });

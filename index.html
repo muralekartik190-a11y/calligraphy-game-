@@ -20,7 +20,19 @@
       </header>
       <section class="canvas-wrap" aria-label="Game canvas">
         <canvas id="game-canvas" width="960" height="600" tabindex="0"
-          aria-label="Game area. Move with WASD or arrow keys, right-drag to aim, use the mouse wheel for iris size and Q or E for focus. Click or press Space to capture; R restarts and Escape pauses."></canvas>
+          aria-label="Game area. Move with WASD, arrow keys, or the touch directional pad. Right-drag or touch-drag to aim. Use the mouse wheel or touch controls for iris and focus. Click, tap, or press Space to capture; R restarts and Escape pauses."></canvas>
+        <div id="touch-controls" class="touch-controls" role="group" aria-label="Touch game controls" hidden>
+          <button type="button" data-touch-movement="up" aria-label="Move up">↑</button>
+          <button type="button" data-touch-action="capture">CAPTURE</button>
+          <button type="button" data-touch-action="pause" aria-label="Pause game">PAUSE</button>
+          <button type="button" data-touch-movement="left" aria-label="Move left">←</button>
+          <button type="button" data-touch-movement="down" aria-label="Move down">↓</button>
+          <button type="button" data-touch-movement="right" aria-label="Move right">→</button>
+          <button type="button" data-touch-action="iris-down" aria-label="Close iris">IRIS −</button>
+          <button type="button" data-touch-action="iris-up" aria-label="Open iris">IRIS +</button>
+          <button type="button" data-touch-action="focus-down" aria-label="Decrease focus">FOCUS −</button>
+          <button type="button" data-touch-action="focus-up" aria-label="Increase focus">FOCUS +</button>
+        </div>
       </section>
       <footer class="footer-note">
         <span>Move with intention. Capture with patience.</span>

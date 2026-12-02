@@ -34,20 +34,22 @@ export class VisualEffects {
   }
 
   update(dt) {
-    this.particles.forEach((particle) => {
+    for (let index = this.particles.length - 1; index >= 0; index -= 1) {
+      const particle = this.particles[index];
       particle.x += particle.vx * dt;
       particle.y += particle.vy * dt;
       particle.vx *= Math.exp(-2.2 * dt);
       particle.vy *= Math.exp(-2.2 * dt);
       particle.life -= dt;
-    });
-    this.particles = this.particles.filter((particle) => particle.life > 0);
+      if (particle.life <= 0) this.particles.splice(index, 1);
+    }
 
-    this.popups.forEach((popup) => {
+    for (let index = this.popups.length - 1; index >= 0; index -= 1) {
+      const popup = this.popups[index];
       popup.y -= 24 * dt;
       popup.life -= dt;
-    });
-    this.popups = this.popups.filter((popup) => popup.life > 0);
+      if (popup.life <= 0) this.popups.splice(index, 1);
+    }
     if (this.comboNotice) {
       this.comboNotice.life -= dt;
       if (this.comboNotice.life <= 0) this.comboNotice = null;

@@ -1,40 +1,51 @@
+const GAME_WIDTH = 960;
+const GAME_HEIGHT = 600;
+
 export class InputManager {
-  constructor(canvas, onCapture, onRestart, onPause) {
+  constructor(canvas, handlers) {
     this.canvas = canvas;
     this.keys = new Set();
+    this.touchMovement = new Set();
+    this.movementState = { x: 0, y: 0 };
     this.pointer = { x: 480, y: 300 };
     this.aiming = false;
-    this.onCapture = onCapture;
-    this.onRestart = onRestart;
-    this.onPause = onPause;
+    this.touchOrigin = null;
+    this.touchDragged = false;
+    this.handlers = handlers;
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleKeyUp = this.handleKeyUp.bind(this);
     this.handlePointerMove = this.handlePointerMove.bind(this);
     this.handlePointerDown = this.handlePointerDown.bind(this);
     this.handlePointerUp = this.handlePointerUp.bind(this);
+    this.handlePointerCancel = this.handlePointerCancel.bind(this);
     this.handleWheel = this.handleWheel.bind(this);
 
     window.addEventListener("keydown", this.handleKeyDown);
     window.addEventListener("keyup", this.handleKeyUp);
     window.addEventListener("blur", () => {
-      this.keys.clear();
-      this.aiming = false;
+      this.clear();
     });
     canvas.addEventListener("pointermove", this.handlePointerMove);
     canvas.addEventListener("pointerdown", this.handlePointerDown);
     canvas.addEventListener("pointerup", this.handlePointerUp);
-    canvas.addEventListener("pointercancel", this.handlePointerUp);
+    canvas.addEventListener("pointercancel", this.handlePointerCancel);
     canvas.addEventListener("wheel", this.handleWheel, { passive: false });
     canvas.addEventListener("contextmenu", (event) => event.preventDefault());
   }
 
   handleKeyDown(event) {
+    this.handlers.onGesture();
+    if (this.handlers.onMenuKey(event)) {
+      event.preventDefault();
+      return;
+    }
+
     const key = event.key.toLowerCase();
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
       event.preventDefault();
     }
-    if (key === "r" && !event.repeat) this.onRestart();
-    if (key === "escape" && !event.repeat) this.onPause();
+    if (key === "r" && !event.repeat) this.handlers.onRestart();
+    if (key === "escape" && !event.repeat) this.handlers.onPause();
     this.keys.add(key);
   }
 
@@ -42,17 +53,51 @@ export class InputManager {
     this.keys.delete(event.key.toLowerCase());
   }
 
-  handlePointerMove(event) {
+  setTouchMovement(direction, pressed) {
+    if (pressed) this.touchMovement.add(direction);
+    else this.touchMovement.delete(direction);
+  }
+
+  clear() {
+    this.keys.clear();
+    this.touchMovement.clear();
+    this.aiming = false;
+    this.touchOrigin = null;
+    this.touchDragged = false;
+  }
+
+  updatePointer(event) {
     const bounds = this.canvas.getBoundingClientRect();
-    this.pointer = {
-      x: (event.clientX - bounds.left) * (this.canvas.width / bounds.width),
-      y: (event.clientY - bounds.top) * (this.canvas.height / bounds.height)
-    };
+    this.pointer.x = (event.clientX - bounds.left) * (GAME_WIDTH / bounds.width);
+    this.pointer.y = (event.clientY - bounds.top) * (GAME_HEIGHT / bounds.height);
+  }
+
+  handlePointerMove(event) {
+    this.updatePointer(event);
+    if (this.touchOrigin && event.pointerType === "touch") {
+      const distance = Math.hypot(
+        this.pointer.x - this.touchOrigin.x,
+        this.pointer.y - this.touchOrigin.y
+      );
+      if (distance > 10) {
+        this.touchDragged = true;
+        this.aiming = true;
+      }
+    }
   }
 
   handlePointerDown(event) {
+    this.updatePointer(event);
+    this.handlers.onGesture();
     this.canvas.focus({ preventScroll: true });
-    if (event.button === 0) this.onCapture();
+
+    if (event.pointerType === "touch") {
+      this.touchOrigin = { x: this.pointer.x, y: this.pointer.y };
+      this.touchDragged = false;
+      this.canvas.setPointerCapture(event.pointerId);
+      return;
+    }
+    if (event.button === 0) this.handlers.onPointerClick(this.pointer);
     if (event.button === 2) {
       this.aiming = true;
       this.canvas.setPointerCapture(event.pointerId);
@@ -60,28 +105,45 @@ export class InputManager {
   }
 
   handlePointerUp(event) {
+    if (event.pointerType === "touch" && this.touchOrigin) {
+      this.updatePointer(event);
+      if (!this.touchDragged) this.handlers.onPointerClick(this.pointer);
+      this.aiming = false;
+      this.touchOrigin = null;
+      this.touchDragged = false;
+      if (this.canvas.hasPointerCapture(event.pointerId)) this.canvas.releasePointerCapture(event.pointerId);
+      return;
+    }
     if (event.button === 2) {
       this.aiming = false;
       if (this.canvas.hasPointerCapture(event.pointerId)) this.canvas.releasePointerCapture(event.pointerId);
     }
   }
 
-  handleWheel(event) {
-    event.preventDefault();
-    this.adjustRadius(event.deltaY < 0 ? 4 : -4);
+  handlePointerCancel(event) {
+    if (event.pointerType === "touch") {
+      this.aiming = false;
+      this.touchOrigin = null;
+      this.touchDragged = false;
+      return;
+    }
+    if (event.button === 2) this.aiming = false;
   }
 
-  adjustRadius(amount) {
-    if (this.onAdjustRadius) this.onAdjustRadius(amount);
+  handleWheel(event) {
+    event.preventDefault();
+    this.handlers.onAdjustRadius(event.deltaY < 0 ? 4 : -4);
   }
 
   get movementInput() {
-    const x = Number(this.keys.has("d") || this.keys.has("arrowright")) -
-      Number(this.keys.has("a") || this.keys.has("arrowleft"));
-    const y = Number(this.keys.has("s") || this.keys.has("arrowdown")) -
-      Number(this.keys.has("w") || this.keys.has("arrowup"));
+    const x = Number(this.keys.has("d") || this.keys.has("arrowright") || this.touchMovement.has("right")) -
+      Number(this.keys.has("a") || this.keys.has("arrowleft") || this.touchMovement.has("left"));
+    const y = Number(this.keys.has("s") || this.keys.has("arrowdown") || this.touchMovement.has("down")) -
+      Number(this.keys.has("w") || this.keys.has("arrowup") || this.touchMovement.has("up"));
     const length = Math.hypot(x, y) || 1;
-    return { x: x / length, y: y / length };
+    this.movementState.x = x / length;
+    this.movementState.y = y / length;
+    return this.movementState;
   }
 
   get focusInput() {

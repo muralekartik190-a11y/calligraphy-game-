@@ -6,6 +6,7 @@ export class InkSpillSystem {
   constructor() {
     this.elapsed = 0;
     this.currentLevel = 1;
+    this.active = [];
     this.spills = [
       { lane: 0, x: 300, y: 308, baseRadius: 44, radius: 0, state: "inactive" },
       { lane: 1, x: 660, y: 308, baseRadius: 44, radius: 0, state: "inactive" }
@@ -27,6 +28,7 @@ export class InkSpillSystem {
       spill.state = "inactive";
       spill.radius = 0;
     });
+    this.active.length = 0;
 
     let warningLane = null;
     let activeLane = null;
@@ -56,6 +58,7 @@ export class InkSpillSystem {
       const shrink = Math.min(1, (ACTIVE_LENGTH - activeElapsed) / 1.1);
       const eased = Math.min(spread, shrink);
       spill.radius = spill.baseRadius * eased;
+      if (spill.radius > 0) this.active.push(spill);
       this.phaseName = "active";
       this.warning = `ACTIVE INK SPILL · ${activeLane === 0 ? "LEFT" : "RIGHT"} LANE`;
     } else {
@@ -65,7 +68,7 @@ export class InkSpillSystem {
   }
 
   get activeSpills() {
-    return this.spills.filter((spill) => spill.state === "active" && spill.radius > 0);
+    return this.active;
   }
 
   blocksPoint(x, y, padding = 0) {
@@ -83,5 +86,6 @@ export class InkSpillSystem {
       spill.state = "inactive";
       spill.radius = 0;
     });
+    this.active.length = 0;
   }
 }

@@ -77,9 +77,6 @@ export class HUD {
     ctx.fillText("MOVE WASD / ARROWS   ·   AIM RIGHT-DRAG", 701, 565);
     ctx.fillText("WHEEL IRIS · Q / E FOCUS · CLICK / SPACE CAPTURE", 701, 576);
 
-    if (state.paused || state.gameOver || state.level.complete) {
-      this.drawOverlay(ctx, state);
-    }
   }
 
   panel(ctx, x, y, width, height, alpha = 0.86) {
@@ -107,20 +104,4 @@ export class HUD {
     ctx.fillRect(x, y + 27, 145 * Math.max(0, Math.min(1, ratio)), 3);
   }
 
-  drawOverlay(ctx, state) {
-    ctx.save();
-    ctx.fillStyle = "rgba(37, 27, 20, .58)";
-    ctx.fillRect(0, 0, 960, 600);
-    ctx.fillStyle = "#f0dfc0";
-    ctx.textAlign = "center";
-    ctx.font = "600 36px Georgia, serif";
-    const title = state.paused ? "A Moment of Stillness" :
-      state.level.complete ? "The Study is Complete" : "The Ink has Settled";
-    ctx.fillText(title, 480, 263);
-    ctx.font = "13px 'DM Mono', monospace";
-    const detail = state.paused ? "Press ESC to return to the studio" :
-      state.level.complete ? `Final score  ${state.score}  ·  Press R to begin again` : "Press R to begin a fresh study";
-    ctx.fillText(detail, 480, 294);
-    ctx.restore();
-  }
 }

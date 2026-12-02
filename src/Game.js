@@ -1,9 +1,12 @@
 import { Aperture } from "./Aperture.js";
+import { AudioSystem } from "./AudioSystem.js";
 import { ComboSystem } from "./ComboSystem.js";
 import { FocusSystem } from "./FocusSystem.js";
+import { GAME_MODES, MENU_MODES } from "./GameModes.js";
 import { InputManager } from "./InputManager.js";
 import { InkSpillSystem } from "./InkSpillSystem.js";
 import { LevelManager } from "./LevelManager.js";
+import { MenuSystem } from "./MenuSystem.js";
 import { Player } from "./Player.js";
 import { Renderer } from "./Renderer.js";
 import { ScoringSystem } from "./ScoringSystem.js";
@@ -12,11 +15,22 @@ import { Timer } from "./Timer.js";
 import { TutorialSystem } from "./TutorialSystem.js";
 import { VisualEffects } from "./VisualEffects.js";
 
+const GAME_WIDTH = 960;
+const GAME_HEIGHT = 600;
+
 export class Game {
-  constructor(canvas) {
+  constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d", { alpha: false });
     if (!this.ctx) throw new Error("Canvas 2D rendering is unavailable.");
+    this.resizeCanvas();
+    this.resizeHandler = () => this.resizeCanvas();
+    window.addEventListener("resize", this.resizeHandler);
+    this.visibilityHandler = () => this.handleVisibilityChange();
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", this.visibilityHandler);
+    }
+
     this.player = new Player();
     this.aperture = new Aperture();
     this.level = new LevelManager();
@@ -29,25 +43,31 @@ export class Game {
     this.hazards = new InkSpillSystem();
     this.hazards.update(0, this.level);
     this.tutorialSystem = new TutorialSystem();
-    this.renderer = new Renderer(this.ctx);
-    const rawFocusResult = this.focusSystem.evaluate(
+    this.menu = new MenuSystem();
+    this.audio = new AudioSystem();
+    this.touchControls = options.touchControls || null;
+    this.touchEnabled = Boolean(
+      window.matchMedia?.("(pointer: coarse)").matches || "ontouchstart" in window
+    );
+    this.renderer = new Renderer(this.ctx, this.menu);
+    const focusResult = this.withCapturePermission(this.focusSystem.evaluate(
       this.player,
       this.aperture,
       this.targets.targets,
       this.hazards.activeSpills
-    );
-    const focusResult = this.withCapturePermission(rawFocusResult);
+    ));
     this.state = {
-      paused: false,
-      gameOver: false,
+      mode: GAME_MODES.MENU,
+      selectedLevel: 1,
       score: 0,
       feedback: {
-        aligned: focusResult.valid,
+        aligned: false,
         classification: focusResult.classification,
         text: this.focusSystem.describe(focusResult)
       },
       focusResult,
       tutorial: this.tutorialSystem.getMessage(this.level, focusResult),
+      pointer: { x: 480, y: 300 },
       player: this.player,
       aperture: this.aperture,
       targets: this.targets,
@@ -56,18 +76,39 @@ export class Game {
       level: this.level,
       scoring: this.scoring,
       effects: this.effects,
-      hazards: this.hazards
+      hazards: this.hazards,
+      audio: this.audio,
+      touchEnabled: this.touchEnabled
     };
-    this.input = new InputManager(
-      canvas,
-      () => this.capture(),
-      () => this.restart(),
-      () => this.togglePause()
-    );
-    this.input.onAdjustRadius = (amount) => this.aperture.adjustRadius(amount);
+    this.input = new InputManager(canvas, {
+      onPointerClick: (point) => this.handlePointerClick(point),
+      onRestart: () => this.restart(),
+      onPause: () => this.handleEscape(),
+      onMenuKey: (event) => this.handleMenuKey(event),
+      onGesture: () => this.audio.unlock(),
+      onAdjustRadius: (amount) => {
+        this.aperture.adjustRadius(amount);
+        this.audio.play("focus");
+      }
+    });
     this.previousTime = 0;
+    this.gameTime = 0;
+    this.lastMoveSound = -Infinity;
+    this.lastFocusSound = -Infinity;
+    this.lastHazardMessage = this.hazards.warning;
     this.captureLatch = false;
+    this.visibilityPaused = false;
     this.frame = this.frame.bind(this);
+  }
+
+  resizeCanvas() {
+    const ratio = Math.min(2, Math.max(0.75, window.devicePixelRatio || 1));
+    const width = Math.round(GAME_WIDTH * ratio);
+    const height = Math.round(GAME_HEIGHT * ratio);
+    if (this.canvas.width !== width) this.canvas.width = width;
+    if (this.canvas.height !== height) this.canvas.height = height;
+    this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    this.pixelRatio = ratio;
   }
 
   start() {
@@ -78,37 +119,53 @@ export class Game {
     const dt = this.previousTime === 0 ? 0 : Math.min((timestamp - this.previousTime) / 1000, 0.05);
     this.previousTime = timestamp;
     this.update(dt);
-    this.renderer.render(this.renderState, dt);
+    this.state.pointer = this.input.pointer;
+    this.updateTouchControls();
+    this.renderer.render(this.state, dt);
     requestAnimationFrame(this.frame);
   }
 
   update(dt) {
-    if (this.state.paused || this.state.gameOver || this.level.complete) return;
-
+    if (this.state.mode !== GAME_MODES.PLAYING) return;
+    this.gameTime += dt;
     this.hazards.update(dt, this.level);
-    this.aperture.adjustRadius(this.input.radiusInput * dt * 28);
-    this.aperture.adjustFocus(this.input.focusInput * dt * 0.55);
+    if (this.hazards.warning !== this.lastHazardMessage) {
+      if (this.hazards.phaseName !== "clear") this.audio.play("hazard");
+      this.lastHazardMessage = this.hazards.warning;
+    }
+
+    const focusInput = this.input.focusInput;
+    const radiusInput = this.input.radiusInput;
+    this.aperture.adjustRadius(radiusInput * dt * 28);
+    this.aperture.adjustFocus(focusInput * dt * 0.55);
+    if ((focusInput || radiusInput) && this.gameTime - this.lastFocusSound > 0.16) {
+      this.audio.play("focus");
+      this.lastFocusSound = this.gameTime;
+    }
     this.aperture.update(dt);
-    if (this.input.aiming) this.player.setAim(this.input.pointer);
-    else this.player.setAim(null);
-    this.player.update(dt, { movement: this.input.movement }, this.hazards.activeSpills);
+
+    const movement = this.input.movement;
+    if ((movement.x || movement.y) && this.gameTime - this.lastMoveSound > 0.3) {
+      this.audio.play("move");
+      this.lastMoveSound = this.gameTime;
+    }
+    this.player.setAim(this.input.aiming ? this.input.pointer : null);
+    this.player.update(dt, { movement }, this.hazards.activeSpills);
     this.targets.update(dt, this.level);
     this.timer.update(dt, true);
     this.effects.update(dt);
 
     if (this.timer.expired) {
-      this.state.gameOver = true;
       this.combo.miss();
+      this.state.mode = GAME_MODES.GAME_OVER;
+      this.audio.play("failure");
       return;
     }
 
     this.refreshFocus();
     if (this.player.blockedByInk) {
-      this.state.feedback = {
-        ...this.state.feedback,
-        aligned: false,
-        text: "INK SPILL BLOCKS YOUR ROUTE"
-      };
+      this.state.feedback.aligned = false;
+      this.state.feedback.text = "INK SPILL BLOCKS YOUR ROUTE";
     }
     if (this.input.capturePressed && !this.captureLatch) this.capture();
     this.captureLatch = this.input.capturePressed;
@@ -122,18 +179,17 @@ export class Game {
       this.hazards.activeSpills
     ));
     this.state.focusResult = result;
-    this.state.feedback = {
-      aligned: result.valid && result.captureAllowed,
-      classification: result.valid && !result.captureAllowed ? "missed" : result.classification,
-      text: result.valid && !result.captureAllowed
+    const feedback = this.state.feedback;
+    feedback.aligned = result.valid && result.captureAllowed;
+    feedback.classification = result.valid && !result.captureAllowed ? "missed" : result.classification;
+    feedback.text = result.valid && !result.captureAllowed
         ? `ALTERNATE TARGET · CAPTURE ${this.level.requiredLaneLabel} LANE`
-        : this.focusSystem.describe(result)
-    };
+        : this.focusSystem.describe(result);
     this.state.tutorial = this.tutorialSystem.getMessage(this.level, result);
   }
 
   capture() {
-    if (this.state.paused || this.state.gameOver || this.level.complete || this.timer.expired) return;
+    if (this.state.mode !== GAME_MODES.PLAYING || this.timer.expired) return;
     const result = this.withCapturePermission(this.focusSystem.evaluate(
       this.player,
       this.aperture,
@@ -159,6 +215,8 @@ export class Game {
     const secondsAdded = this.timer.extend(comboReward.timeBonus);
     this.state.score = this.scoring.total;
     this.aperture.flash();
+    this.audio.play("shutter");
+    if (result.classification === "perfect" || this.combo.count >= 3) this.audio.play("combo");
     this.effects.capture(
       result.target,
       reward.points,
@@ -172,14 +230,19 @@ export class Game {
     const levelChanged = this.level.capture(result.target);
     if (this.level.complete) {
       this.state.feedback = { aligned: true, classification: "perfect", text: "A COMPLETE STUDY" };
+      this.state.mode = GAME_MODES.GAME_COMPLETE;
+      this.audio.play("victory");
       return;
     }
     if (levelChanged) {
       this.targets.syncLevel(this.level);
       this.timer.configureLevel(this.level.difficulty.timeLimit, this.level.difficulty.maxTime);
       this.hazards.update(0, this.level);
+      this.lastHazardMessage = this.hazards.warning;
+      this.state.mode = GAME_MODES.LEVEL_COMPLETE;
+    } else {
+      this.targets.fill(this.level);
     }
-    else this.targets.fill(this.level);
     this.refreshFocus();
   }
 
@@ -191,17 +254,98 @@ export class Game {
   }
 
   withCapturePermission(result) {
-    return { ...result, captureAllowed: this.level.acceptsTarget(result.target) };
+    result.captureAllowed = this.level.acceptsTarget(result.target);
+    return result;
   }
 
-  togglePause() {
-    if (!this.state.gameOver && !this.level.complete) this.state.paused = !this.state.paused;
+  handlePointerClick(point) {
+    this.audio.unlock();
+    if (this.state.mode === GAME_MODES.PLAYING) {
+      this.capture();
+      return;
+    }
+    const button = this.menu.buttonAt(this.state.mode, point);
+    if (button) this.handleMenuAction(button.id);
   }
 
-  restart() {
+  handleMenuKey(event) {
+    if (!MENU_MODES.has(this.state.mode)) return false;
+    const key = event.key.toLowerCase();
+    if (key === "escape") {
+      if (this.state.mode === GAME_MODES.PAUSED) this.handleEscape();
+      else if (this.state.mode !== GAME_MODES.MENU) this.state.mode = GAME_MODES.MENU;
+      return true;
+    }
+    if (["arrowdown", "arrowright", "tab"].includes(key)) {
+      this.menu.moveSelection(this.state.mode, event.shiftKey ? -1 : 1);
+      return true;
+    }
+    if (["arrowup", "arrowleft"].includes(key)) {
+      this.menu.moveSelection(this.state.mode, -1);
+      return true;
+    }
+    if (key === "enter" || key === " ") {
+      const selected = this.menu.selectedButton(this.state.mode);
+      if (selected) this.handleMenuAction(selected.id);
+      return true;
+    }
+    return false;
+  }
+
+  handleMenuAction(action) {
+    switch (action) {
+      case "play":
+        this.state.mode = GAME_MODES.LEVEL_SELECT;
+        break;
+      case "instructions":
+        this.state.mode = GAME_MODES.INSTRUCTIONS;
+        break;
+      case "settings":
+        this.state.mode = GAME_MODES.SETTINGS;
+        break;
+      case "level1":
+      case "startTutorial":
+        this.startLevel(1);
+        break;
+      case "level2":
+        this.startLevel(2);
+        break;
+      case "back":
+        this.state.mode = GAME_MODES.MENU;
+        break;
+      case "resume":
+      case "continue":
+        this.state.mode = GAME_MODES.PLAYING;
+        this.visibilityPaused = false;
+        break;
+      case "restart":
+        this.startLevel(this.level.level);
+        break;
+      case "menu":
+        this.state.mode = GAME_MODES.MENU;
+        this.input.clear();
+        break;
+      case "replay":
+        this.startLevel(1);
+        break;
+      case "mute":
+        this.audio.toggleMuted();
+        break;
+      case "volumeDown":
+        this.audio.setVolume(this.audio.volume - 0.1);
+        break;
+      case "volumeUp":
+        this.audio.setVolume(this.audio.volume + 0.1);
+        break;
+      default:
+        throw new Error(`Unknown menu action: ${action}`);
+    }
+  }
+
+  startLevel(levelNumber) {
+    this.level.begin(levelNumber);
     this.player.reset();
     this.aperture.reset();
-    this.level.reset();
     this.timer.reset(this.level.difficulty.timeLimit, this.level.difficulty.maxTime);
     this.combo.reset();
     this.scoring.reset();
@@ -209,18 +353,90 @@ export class Game {
     this.targets.reset(this.level);
     this.hazards.reset(this.level.level);
     this.hazards.update(0, this.level);
-    this.state.paused = false;
-    this.state.gameOver = false;
+    this.state.selectedLevel = levelNumber;
     this.state.score = 0;
+    this.state.mode = GAME_MODES.PLAYING;
     this.state.feedback = { aligned: false, classification: "missed", text: "ALIGN THE SILHOUETTE" };
-    this.state.focusResult = this.withCapturePermission(this.focusSystem.evaluate(
-      this.player,
-      this.aperture,
-      this.targets.targets,
-      this.hazards.activeSpills
-    ));
-    this.state.tutorial = this.tutorialSystem.getMessage(this.level, this.state.focusResult);
+    this.refreshFocus();
+    this.lastHazardMessage = this.hazards.warning;
     this.captureLatch = false;
+    this.input.clear();
+    this.gameTime = 0;
+    if (levelNumber === 2) this.audio.play("hazard");
+  }
+
+  restart() {
+    if ([GAME_MODES.MENU, GAME_MODES.LEVEL_SELECT, GAME_MODES.INSTRUCTIONS, GAME_MODES.SETTINGS].includes(this.state.mode)) return;
+    this.startLevel(this.level.level);
+  }
+
+  handleEscape() {
+    if (this.state.mode === GAME_MODES.PLAYING) {
+      this.state.mode = GAME_MODES.PAUSED;
+      this.visibilityPaused = false;
+      this.input.clear();
+    } else if (this.state.mode === GAME_MODES.PAUSED) {
+      this.state.mode = GAME_MODES.PLAYING;
+      this.visibilityPaused = false;
+    }
+  }
+
+  togglePause() {
+    this.handleEscape();
+  }
+
+  handleTouchAction(action) {
+    if (this.state.mode !== GAME_MODES.PLAYING) return;
+    this.audio.unlock();
+    switch (action) {
+      case "capture":
+        this.capture();
+        break;
+      case "pause":
+        this.handleEscape();
+        break;
+      case "iris-down":
+        this.aperture.adjustRadius(-5);
+        this.audio.play("focus");
+        break;
+      case "iris-up":
+        this.aperture.adjustRadius(5);
+        this.audio.play("focus");
+        break;
+      case "focus-down":
+        this.aperture.adjustFocus(-0.06);
+        this.audio.play("focus");
+        break;
+      case "focus-up":
+        this.aperture.adjustFocus(0.06);
+        this.audio.play("focus");
+        break;
+      default:
+        throw new Error(`Unknown touch action: ${action}`);
+    }
+  }
+
+  handleTouchMovement(direction, pressed) {
+    if (pressed && this.state.mode !== GAME_MODES.PLAYING) return;
+    this.input.setTouchMovement(direction, pressed);
+  }
+
+  updateTouchControls() {
+    if (this.touchControls) {
+      const hidden = !this.touchEnabled || this.state.mode !== GAME_MODES.PLAYING;
+      if (this.touchControls.hidden !== hidden) this.touchControls.hidden = hidden;
+    }
+  }
+
+  handleVisibilityChange() {
+    if (document.hidden && this.state.mode === GAME_MODES.PLAYING) {
+      this.state.mode = GAME_MODES.PAUSED;
+      this.visibilityPaused = true;
+      this.input.clear();
+    } else if (!document.hidden && this.visibilityPaused && this.state.mode === GAME_MODES.PAUSED) {
+      this.state.mode = GAME_MODES.PLAYING;
+      this.visibilityPaused = false;
+    }
   }
 
   get renderState() {

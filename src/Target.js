@@ -36,6 +36,7 @@ export class Target {
     this.phase = 0;
     this.serial = id;
     this.shape = SILHOUETTES[(id - 1) % SILHOUETTES.length];
+    this.normalizedRadius = 1;
     this.focus = 0.82;
     this.movementPattern = "sweep";
     this.configure(level);
@@ -45,6 +46,7 @@ export class Target {
   configure(level) {
     const settings = level.difficulty;
     this.shape = SILHOUETTES[(this.id - 1) % SILHOUETTES.length];
+    this.normalizedRadius = Math.max(...this.shape.vertices.map(([x, y]) => Math.hypot(x, y)));
     this.baseScale = settings.targetScale * (0.86 + ((this.id * 7) % 4) * 0.08);
     this.scale = this.baseScale;
     this.focus = settings.focus + [-0.035, 0.015, 0.05][this.id % 3];
@@ -87,7 +89,19 @@ export class Target {
   }
 
   get boundingRadius() {
-    return Math.max(...this.shape.vertices.map(([x, y]) => Math.hypot(x, y))) * this.scale;
+    return this.normalizedRadius * this.scale;
+  }
+
+  farthestCapturePointDistance(x, y) {
+    const cosine = Math.cos(this.rotation);
+    const sine = Math.sin(this.rotation);
+    let farthest = 0;
+    for (const [localX, localY] of this.shape.vertices) {
+      const worldX = this.x + (localX * cosine - localY * sine) * this.scale;
+      const worldY = this.y + (localX * sine + localY * cosine) * this.scale;
+      farthest = Math.max(farthest, Math.hypot(worldX - x, worldY - y));
+    }
+    return farthest;
   }
 
   get worldCaptureZone() {

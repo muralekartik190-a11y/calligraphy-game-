@@ -60,13 +60,14 @@ export class Player {
 
   canMoveTo(x, y, activeSpills) {
     const playerRadius = 18;
-    return activeSpills.every((spill) => {
+    for (const spill of activeSpills) {
       const clearance = spill.radius + playerRadius;
       const nextDistance = Math.hypot(x - spill.x, y - spill.y);
-      if (nextDistance >= clearance) return true;
+      if (nextDistance >= clearance) continue;
       const currentDistance = Math.hypot(this.x - spill.x, this.y - spill.y);
-      return currentDistance < clearance && nextDistance > currentDistance;
-    });
+      if (currentDistance >= clearance || nextDistance <= currentDistance) return false;
+    }
+    return true;
   }
 
   reset() {

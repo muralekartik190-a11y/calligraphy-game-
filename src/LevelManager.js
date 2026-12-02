@@ -31,6 +31,17 @@ export class LevelManager {
     this.complete = false;
   }
 
+  begin(levelNumber) {
+    if (levelNumber !== 1 && levelNumber !== 2) {
+      throw new RangeError(`Unsupported level: ${levelNumber}`);
+    }
+    this.reset();
+    if (levelNumber === 2) {
+      this.level = 2;
+      this.capturesToAdvance = 6;
+    }
+  }
+
   acceptsTarget(target) {
     return this.level === 1 || target?.lane === this.requiredLane;
   }
