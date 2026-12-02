@@ -1,0 +1,8 @@
+{
+  "name": "g1197-calligraphy-aperture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python -m http.server 4173"
+  }
+}

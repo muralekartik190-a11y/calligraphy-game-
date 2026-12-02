@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#211913">
+    <meta name="description" content="A quiet calligraphy-inspired aperture arcade game.">
+    <title>G1197: Calligraphy Aperture</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="game-shell" aria-label="Calligraphy Aperture game">
+      <header class="masthead">
+        <div class="brand-mark" aria-hidden="true">墨</div>
+        <div>
+          <p class="eyebrow">A small study in ink &amp; light</p>
+          <h1>G1197 <span>·</span> Calligraphy Aperture</h1>
+        </div>
+        <p class="edition">PARCHMENT STUDIO <span>—</span> NO. 02</p>
+      </header>
+      <section class="canvas-wrap" aria-label="Game canvas">
+        <canvas id="game-canvas" width="960" height="600" tabindex="0"
+          aria-label="Game area. Move with WASD or arrow keys. Adjust iris with the mouse wheel."></canvas>
+      </section>
+      <footer class="footer-note">
+        <span>Move with intention. Capture with patience.</span>
+        <span class="footer-seal">静 · 墨</span>
+      </footer>
+    </main>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
