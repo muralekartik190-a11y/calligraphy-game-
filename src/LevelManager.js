@@ -27,7 +27,7 @@ export class LevelManager {
 
   get difficulty() {
     return this.level === 1
-      ? { speed: 1, targetRadius: 13, focus: 0.82, label: "THE FIRST STROKE" }
-      : { speed: 1.35, targetRadius: 16, focus: 1.12, label: "THE DEEPER STUDY" };
+      ? { speed: 1, targetCount: 2, targetScale: 16, focus: 0.82, label: "THE FIRST STROKE" }
+      : { speed: 1.35, targetCount: 3, targetScale: 19, focus: 1.12, label: "THE DEEPER STUDY" };
   }
 }

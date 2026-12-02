@@ -19,9 +19,11 @@ export class Renderer {
     this.elapsed += dt;
     this.drawStudio();
     this.drawParticles();
-    this.drawTarget(state.target, state.feedback);
+    this.drawTargets(state.targets.targets, state.focusResult);
     this.drawAperture(state.player, state.aperture, state.feedback);
+    this.drawCameraFlash(state.aperture.captureFlash);
     this.hud.draw(this.ctx, state);
+    state.effects.draw(this.ctx);
   }
 
   drawStudio() {
@@ -234,26 +236,49 @@ export class Renderer {
     });
   }
 
-  drawTarget(target, feedback) {
+  drawTargets(targets, focusResult) {
+    targets.forEach((target) => this.drawTarget(target, focusResult));
+  }
+
+  drawTarget(target, focusResult) {
     const ctx = this.ctx;
     ctx.save();
     ctx.translate(target.x, target.y);
-    const pulse = 1 + Math.sin(this.elapsed * 3) * 0.07;
-    ctx.strokeStyle = feedback.aligned ? "rgba(65, 113, 90, .85)" : "rgba(64, 42, 29, .62)";
-    ctx.lineWidth = 1.4;
-    ctx.setLineDash([3, 5]);
+    ctx.rotate(target.rotation);
+    ctx.scale(target.scale, target.scale);
+    const active = focusResult.target?.id === target.id;
+    const ready = active && focusResult.valid;
+    ctx.strokeStyle = ready ? "rgba(65, 113, 90, .9)" : "rgba(64, 42, 29, .62)";
+    ctx.lineWidth = 1 / target.scale;
+    ctx.setLineDash([0.14, 0.22]);
     ctx.beginPath();
-    ctx.arc(0, 0, target.radius * 1.5 * pulse, 0, TAU);
+    ctx.arc(0, 0, 1.45, 0, TAU);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = "rgba(43, 33, 26, .78)";
-    ctx.font = `${target.radius * 1.9}px serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(target.serial % 2 === 0 ? "永" : "心", 0, 0);
-    ctx.fillStyle = "rgba(245, 232, 198, .85)";
     ctx.beginPath();
-    ctx.arc(0, 0, 2.2, 0, TAU);
+    target.shape.vertices.forEach(([x, y], index) => {
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.fillStyle = "rgba(39, 31, 25, .88)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(33, 26, 21, .5)";
+    ctx.lineWidth = 0.025;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(232, 216, 184, .56)";
+    ctx.lineWidth = 0.035;
+    target.shape.marks?.forEach((mark) => {
+      ctx.beginPath();
+      mark.forEach(([x, y], index) => {
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    });
+    ctx.fillStyle = ready ? "#6d9a74" : "#c99a61";
+    ctx.beginPath();
+    ctx.arc(0, -1.32, 0.055, 0, TAU);
     ctx.fill();
     ctx.restore();
   }
@@ -321,6 +346,18 @@ export class Renderer {
     ctx.arc(0, 0, open - 3, 0, TAU);
     ctx.stroke();
 
+    if (aperture.shutterTimer > 0) {
+      ctx.fillStyle = `rgba(27, 21, 17, ${aperture.shutterTimer * 0.72})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, open * 0.58, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255, 242, 211, ${aperture.shutterTimer * 0.85})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, open * 0.68, 0, TAU);
+      ctx.stroke();
+    }
+
     for (let i = 0; i < 12; i += 1) {
       const angle = (TAU * i) / 12;
       const x = Math.cos(angle) * (outer + 1);
@@ -338,6 +375,13 @@ export class Renderer {
     ctx.textAlign = "center";
     ctx.fillText(`F ${aperture.focus.toFixed(2)}`, 0, outer + 20);
     ctx.restore();
+  }
+
+  drawCameraFlash(opacity) {
+    if (opacity <= 0) return;
+    const ctx = this.ctx;
+    ctx.fillStyle = `rgba(255, 245, 221, ${opacity * 0.28})`;
+    ctx.fillRect(0, 0, 960, 600);
   }
 
   drawAdjuster(ctx, x, y) {

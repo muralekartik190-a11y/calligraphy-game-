@@ -1,12 +1,20 @@
 export class Timer {
-  constructor(duration = 75) {
+  constructor(duration = 75, maximum = 120) {
     this.duration = duration;
+    this.maximum = maximum;
     this.remaining = duration;
   }
 
-  reset(duration = this.duration) {
+  reset(duration = this.duration, maximum = this.maximum) {
     this.duration = duration;
+    this.maximum = maximum;
     this.remaining = duration;
+  }
+
+  extend(seconds) {
+    const previous = this.remaining;
+    this.remaining = Math.min(this.maximum, this.remaining + seconds);
+    return this.remaining - previous;
   }
 
   update(dt, active) {

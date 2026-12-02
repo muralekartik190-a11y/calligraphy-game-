@@ -10,6 +10,7 @@ export class Aperture {
     this.focus = 0.82;
     this.targetFocus = 0.82;
     this.rotation = 0;
+    this.shutterTimer = 0;
     this.blades = Array.from({ length: bladeCount }, (_, index) => ({
       angle: (Math.PI * 2 * index) / bladeCount,
       phase: index * 0.19
@@ -31,6 +32,7 @@ export class Aperture {
     this.focus += (this.targetFocus - this.focus) * blend;
     this.rotation += dt * 0.055;
     this.captureFlash = Math.max(0, this.captureFlash - dt * 2.4);
+    this.shutterTimer = Math.max(0, this.shutterTimer - dt * 5);
     this.blades.forEach((blade, index) => {
       blade.angle = (Math.PI * 2 * index) / this.bladeCount + this.rotation + Math.sin(this.rotation * 2 + blade.phase) * 0.012;
     });
@@ -38,6 +40,7 @@ export class Aperture {
 
   flash() {
     this.captureFlash = 1;
+    this.shutterTimer = 1;
   }
 
   reset() {
@@ -45,5 +48,6 @@ export class Aperture {
     this.focus = this.targetFocus = 0.82;
     this.rotation = 0;
     this.captureFlash = 0;
+    this.shutterTimer = 0;
   }
 }
