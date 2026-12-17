@@ -62,10 +62,21 @@ export class Player {
     const playerRadius = 18;
     for (const spill of activeSpills) {
       const clearance = spill.radius + playerRadius;
-      const nextDistance = Math.hypot(x - spill.x, y - spill.y);
-      if (nextDistance >= clearance) continue;
       const currentDistance = Math.hypot(this.x - spill.x, this.y - spill.y);
-      if (currentDistance >= clearance || nextDistance <= currentDistance) return false;
+      const moveX = x - this.x;
+      const moveY = y - this.y;
+      const moveLengthSquared = moveX * moveX + moveY * moveY;
+      const projection = moveLengthSquared === 0
+        ? 0
+        : Math.max(0, Math.min(
+          1,
+          ((spill.x - this.x) * moveX + (spill.y - this.y) * moveY) / moveLengthSquared
+        ));
+      const closestX = this.x + moveX * projection;
+      const closestY = this.y + moveY * projection;
+      const closestDistance = Math.hypot(closestX - spill.x, closestY - spill.y);
+      if (currentDistance >= clearance && closestDistance < clearance) return false;
+      if (currentDistance < clearance && closestDistance < currentDistance) return false;
     }
     return true;
   }

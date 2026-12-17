@@ -440,6 +440,16 @@ test("ink spills warn, cycle active, and block player movement", () => {
   assert.equal(hazards.activeSpills[0].lane, 1);
 });
 
+test("ink collision blocks crossing its center but permits escape", () => {
+  const player = new Player();
+  player.x = 0;
+  player.y = 0;
+  const spill = { x: 4, y: 0, radius: 20 };
+
+  assert.equal(player.canMoveTo(10, 0, [spill]), false);
+  assert.equal(player.canMoveTo(-10, 0, [{ x: 20, y: 0, radius: 20 }]), true);
+});
+
 test("only a valid capture scores and extends the countdown", () => {
   const game = createGame();
   const target = game.targets.targets[0];
