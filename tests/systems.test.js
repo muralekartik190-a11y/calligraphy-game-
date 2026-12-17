@@ -341,6 +341,24 @@ test("accessible status announces level two ink hazard changes", () => {
   assert.match(statusElement.textContent, /ACTIVE INK SPILL.*seconds/);
 });
 
+test("accessible status announces gamepad connection changes", () => {
+  const gamepads = [];
+  const statusElement = { textContent: "" };
+  const game = createGame({ gamepads, statusElement });
+  game.state.mode = GAME_MODES.PLAYING;
+  game.lastAnnouncedMode = GAME_MODES.PLAYING;
+
+  gamepads.push({ connected: true, axes: [0, 0], buttons: [] });
+  game.update(0);
+  game.announceStatus();
+  assert.equal(statusElement.textContent, "Gamepad connected. Controller controls are available.");
+
+  gamepads.length = 0;
+  game.update(0);
+  game.announceStatus();
+  assert.equal(statusElement.textContent, "Gamepad disconnected.");
+});
+
 test("reduced-motion preference disables decorative renderer animation", () => {
   const game = createGame({ start: false, reducedMotion: true });
   game.renderer.drawBackground = () => {};

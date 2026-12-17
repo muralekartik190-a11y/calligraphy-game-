@@ -118,6 +118,7 @@ export class Game {
     this.lastAnnouncedSelection = null;
     this.lastAnnouncedCaptures = 0;
     this.lastAnnouncedMisses = 0;
+    this.lastAnnouncedGamepadConnected = false;
     this.gamepadPauseLatch = false;
     this.gamepadMenuInput = { up: false, down: false, left: false, right: false, select: false };
     this.running = false;
@@ -593,6 +594,11 @@ export class Game {
         this.lastAnnouncedSelection = selection;
         if (selectedButton) message = `Selected ${this.menu.buttonLabel(selectedButton, this.state)}.`;
       }
+    } else if (this.state.gamepadConnected !== this.lastAnnouncedGamepadConnected) {
+      this.lastAnnouncedGamepadConnected = this.state.gamepadConnected;
+      message = this.state.gamepadConnected
+        ? "Gamepad connected. Controller controls are available."
+        : "Gamepad disconnected.";
     } else if (
       this.level.difficulty.activeHazards &&
       this.hazards.warning !== this.lastAnnouncedHazard
