@@ -522,6 +522,29 @@ test("active HUD shows the current score alongside the persisted best", () => {
   assert.ok(labels.includes("SCORE 0000  ·  BEST 1234"));
 });
 
+test("active HUD switches to controller hints when a gamepad is connected", () => {
+  const game = createGame({
+    gamepads: [{ connected: true, axes: [0, 0], buttons: [] }]
+  });
+  game.update(0);
+  const labels = [];
+  const context = {
+    save() {},
+    restore() {},
+    beginPath() {},
+    roundRect() {},
+    fill() {},
+    stroke() {},
+    fillRect() {},
+    fillText: (text) => labels.push(text)
+  };
+
+  new HUD().draw(context, game.state);
+
+  assert.ok(labels.includes("PAD MOVE · A CAPTURE · LB/RB FOCUS"));
+  assert.ok(labels.includes("LT/RT IRIS · START PAUSE · AIM RIGHT-DRAG"));
+});
+
 test("combo multiplier resets and timer extensions obey the cap", () => {
   const combo = new ComboSystem();
   combo.hit();

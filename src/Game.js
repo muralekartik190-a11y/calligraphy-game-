@@ -90,6 +90,7 @@ export class Game {
       effects: this.effects,
       hazards: this.hazards,
       audio: this.audio,
+      gamepadConnected: false,
       touchEnabled: this.touchEnabled
     };
     this.input = new InputManager(canvas, {
@@ -178,6 +179,7 @@ export class Game {
 
   update(dt, elapsedTime = dt) {
     this.input.pollGamepad();
+    this.state.gamepadConnected = Boolean(this.input.gamepad);
     const modeAtStart = this.state.mode;
     const pausePressed = this.input.pausePressed;
     if (pausePressed && !this.gamepadPauseLatch) this.handleEscape();

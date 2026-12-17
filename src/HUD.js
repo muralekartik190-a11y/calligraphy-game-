@@ -81,8 +81,20 @@ export class HUD {
     ctx.font = "8px 'DM Mono', monospace";
     ctx.fillText(feedback.text, 701, 542);
     ctx.fillText(`DIST ${Math.round(state.focusResult.distance)} px  ·  SIZE ${state.focusResult.sizeRatio.toFixed(2)}× IRIS`, 701, 554);
-    ctx.fillText("MOVE WASD / ARROWS   ·   AIM RIGHT-DRAG", 701, 565);
-    ctx.fillText("WHEEL IRIS · Q / E FOCUS · CLICK / SPACE CAPTURE", 701, 576);
+    ctx.fillText(
+      state.gamepadConnected
+        ? "PAD MOVE · A CAPTURE · LB/RB FOCUS"
+        : "MOVE WASD / ARROWS · AIM RIGHT-DRAG",
+      701,
+      565
+    );
+    ctx.fillText(
+      state.gamepadConnected
+        ? "LT/RT IRIS · START PAUSE · AIM RIGHT-DRAG"
+        : "WHEEL IRIS · Q / E FOCUS · CLICK / SPACE CAPTURE",
+      701,
+      576
+    );
 
   }
 
