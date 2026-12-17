@@ -29,6 +29,7 @@ function createGame({
 } = {}) {
   const mockWindow = {
     addEventListener() {},
+    removeEventListener() {},
     devicePixelRatio: dpr,
     matchMedia: (query) => ({ matches: query.includes("prefers-reduced-motion") ? reducedMotion : coarse })
   };
@@ -48,7 +49,8 @@ function createGame({
     focus() {},
     setPointerCapture() {},
     hasPointerCapture: () => false,
-    addEventListener() {}
+    addEventListener() {},
+    removeEventListener() {}
   };
   const game = new Game(canvas, { touchControls, storage, statusElement });
   if (start) game.startLevel(1);
@@ -573,6 +575,16 @@ test("animation loop start and stop are idempotent", () => {
     globalThis.requestAnimationFrame = requestFrame;
     globalThis.cancelAnimationFrame = cancelFrame;
   }
+});
+
+test("destroyed games cannot restart their animation loop", async () => {
+  const game = createGame();
+
+  await game.destroy();
+  await game.destroy();
+
+  assert.equal(game.destroyed, true);
+  assert.throws(() => game.start(), /destroyed game/);
 });
 
 test("menu navigation, settings, pause, restart, and level selection work", () => {

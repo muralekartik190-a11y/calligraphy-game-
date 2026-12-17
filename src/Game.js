@@ -108,6 +108,7 @@ export class Game {
     this.lastAnnouncedCaptures = 0;
     this.lastAnnouncedMisses = 0;
     this.running = false;
+    this.destroyed = false;
     this.frameRequest = null;
     this.frame = this.frame.bind(this);
   }
@@ -123,6 +124,7 @@ export class Game {
   }
 
   start() {
+    if (this.destroyed) throw new Error("Cannot start a destroyed game.");
     if (this.running) return;
     this.running = true;
     this.frameRequest = requestAnimationFrame(this.frame);
@@ -151,6 +153,8 @@ export class Game {
   }
 
   async destroy() {
+    if (this.destroyed) return;
+    this.destroyed = true;
     this.stop();
     window.removeEventListener?.("resize", this.resizeHandler);
     if (typeof document !== "undefined") {
