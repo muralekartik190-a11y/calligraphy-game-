@@ -10,6 +10,7 @@ export class InputManager {
     this.pointer = { x: 480, y: 300 };
     this.aiming = false;
     this.touchOrigin = null;
+    this.touchPointerId = null;
     this.touchDragged = false;
     this.handlers = handlers;
     this.handleKeyDown = this.handleKeyDown.bind(this);
@@ -63,6 +64,7 @@ export class InputManager {
     this.touchMovement.clear();
     this.aiming = false;
     this.touchOrigin = null;
+    this.touchPointerId = null;
     this.touchDragged = false;
   }
 
@@ -80,6 +82,7 @@ export class InputManager {
   }
 
   handlePointerMove(event) {
+    if (event.pointerType === "touch" && event.pointerId !== this.touchPointerId) return;
     this.updatePointer(event);
     if (this.touchOrigin && event.pointerType === "touch") {
       const distance = Math.hypot(
@@ -94,11 +97,13 @@ export class InputManager {
   }
 
   handlePointerDown(event) {
+    if (event.pointerType === "touch" && this.touchPointerId !== null) return;
     this.updatePointer(event);
     this.handlers.onGesture();
     this.canvas.focus({ preventScroll: true });
 
     if (event.pointerType === "touch") {
+      this.touchPointerId = event.pointerId;
       this.touchOrigin = { x: this.pointer.x, y: this.pointer.y };
       this.touchDragged = false;
       this.canvas.setPointerCapture(event.pointerId);
@@ -112,11 +117,13 @@ export class InputManager {
   }
 
   handlePointerUp(event) {
-    if (event.pointerType === "touch" && this.touchOrigin) {
+    if (event.pointerType === "touch") {
+      if (event.pointerId !== this.touchPointerId || !this.touchOrigin) return;
       this.updatePointer(event);
       if (!this.touchDragged) this.handlers.onPointerClick(this.pointer);
       this.aiming = false;
       this.touchOrigin = null;
+      this.touchPointerId = null;
       this.touchDragged = false;
       if (this.canvas.hasPointerCapture(event.pointerId)) this.canvas.releasePointerCapture(event.pointerId);
       return;
@@ -129,8 +136,10 @@ export class InputManager {
 
   handlePointerCancel(event) {
     if (event.pointerType === "touch") {
+      if (event.pointerId !== this.touchPointerId) return;
       this.aiming = false;
       this.touchOrigin = null;
+      this.touchPointerId = null;
       this.touchDragged = false;
       return;
     }

@@ -41,6 +41,9 @@ function createGame({
     height: 600,
     getContext: () => ({ setTransform() {} }),
     getBoundingClientRect: () => ({ left: 10, top: 20, width: 480, height: 300 }),
+    focus() {},
+    setPointerCapture() {},
+    hasPointerCapture: () => false,
     addEventListener() {}
   };
   const game = new Game(canvas, { touchControls, storage, statusElement });
@@ -175,6 +178,30 @@ test("pointer coordinates scale to the game and stay within the canvas", () => {
   game.canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 });
   game.input.updatePointer({ clientX: 1, clientY: 1 });
   assert.deepEqual(game.input.pointer, { x: 960, y: 0 });
+});
+
+test("canvas touch gesture ignores secondary pointers until the active touch ends", () => {
+  const game = createGame({ start: false });
+  let clicks = 0;
+  game.input.handlers.onPointerClick = () => {
+    clicks += 1;
+  };
+  const touch = (pointerId) => ({
+    pointerId,
+    pointerType: "touch",
+    clientX: 100,
+    clientY: 100
+  });
+
+  game.input.handlePointerDown(touch(1));
+  game.input.handlePointerDown(touch(2));
+  game.input.handlePointerUp(touch(2));
+  assert.equal(game.input.touchPointerId, 1);
+  assert.equal(clicks, 0);
+
+  game.input.handlePointerUp(touch(1));
+  assert.equal(game.input.touchPointerId, null);
+  assert.equal(clicks, 1);
 });
 
 test("aiming does not mutate the supplied movement vector", () => {
