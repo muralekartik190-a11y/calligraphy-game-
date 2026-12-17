@@ -19,10 +19,16 @@ export class Aperture {
   }
 
   adjustRadius(amount) {
+    if (!Number.isFinite(amount)) {
+      throw new RangeError("Iris adjustments must be finite numbers.");
+    }
     this.targetRadius = clamp(this.targetRadius + amount, this.minimumRadius, this.maximumRadius);
   }
 
   adjustFocus(amount) {
+    if (!Number.isFinite(amount)) {
+      throw new RangeError("Focus adjustments must be finite numbers.");
+    }
     this.targetFocus = clamp(this.targetFocus + amount, 0.4, 1.35);
   }
 

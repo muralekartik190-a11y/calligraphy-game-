@@ -115,6 +115,15 @@ test("focus system distinguishes sharp, blurry, and misaligned silhouettes", () 
   assert.equal(inked.valid, false);
 });
 
+test("aperture adjustments reject non-finite input without changing calibration", () => {
+  const aperture = new Aperture();
+
+  assert.throws(() => aperture.adjustRadius(Number.NaN), RangeError);
+  assert.throws(() => aperture.adjustFocus(Number.POSITIVE_INFINITY), RangeError);
+  assert.equal(aperture.targetRadius, 56);
+  assert.equal(aperture.targetFocus, 0.82);
+});
+
 test("level progress cannot advance without a captured target", () => {
   const level = new LevelManager();
 
