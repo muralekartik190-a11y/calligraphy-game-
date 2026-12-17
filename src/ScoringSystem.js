@@ -23,7 +23,10 @@ export class ScoringSystem {
   }
 
   penalize(classification) {
-    const penalty = MISS_PENALTIES[classification] ?? MISS_PENALTIES.missed;
+    const penalty = MISS_PENALTIES[classification];
+    if (penalty === undefined) {
+      throw new Error(`Cannot penalize an invalid ${classification} capture.`);
+    }
     this.total = Math.max(0, this.total - penalty);
     this.attempts += 1;
     this.missedCaptures += 1;

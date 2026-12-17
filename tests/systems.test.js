@@ -124,6 +124,7 @@ test("scoring tracks level rewards, misses, and capture accuracy", () => {
   assert.equal(scoring.award("perfect", 1, 2).points, 450);
   assert.equal(scoring.award("clean", 2, 1).points, 160);
   assert.equal(scoring.penalize("blurry"), 10);
+  assert.throws(() => scoring.penalize("unknown"), /invalid unknown capture/);
   assert.equal(scoring.total, 600);
   assert.equal(scoring.successfulCaptures, 2);
   assert.equal(scoring.missedCaptures, 1);
