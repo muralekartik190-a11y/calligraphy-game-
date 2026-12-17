@@ -577,6 +577,29 @@ test("animation loop start and stop are idempotent", () => {
   }
 });
 
+test("restarting a stopped loop does not count the stopped interval", () => {
+  const game = createGame();
+  const requestFrame = globalThis.requestAnimationFrame;
+  const cancelFrame = globalThis.cancelAnimationFrame;
+  game.renderer.render = () => {};
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+
+  try {
+    game.start();
+    game.frame(1000);
+    const remaining = game.timer.remaining;
+    game.stop();
+    game.start();
+    game.frame(10000);
+    assert.equal(game.timer.remaining, remaining);
+    game.stop();
+  } finally {
+    globalThis.requestAnimationFrame = requestFrame;
+    globalThis.cancelAnimationFrame = cancelFrame;
+  }
+});
+
 test("destroyed games cannot restart their animation loop", async () => {
   const game = createGame();
 

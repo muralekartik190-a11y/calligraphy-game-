@@ -150,6 +150,7 @@ export class Game {
     this.running = false;
     if (this.frameRequest !== null) cancelAnimationFrame(this.frameRequest);
     this.frameRequest = null;
+    this.previousTime = null;
   }
 
   async destroy() {
