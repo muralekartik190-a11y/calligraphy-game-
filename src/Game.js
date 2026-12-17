@@ -115,6 +115,7 @@ export class Game {
     this.lastAnnouncedSelection = null;
     this.lastAnnouncedCaptures = 0;
     this.lastAnnouncedMisses = 0;
+    this.gamepadPauseLatch = false;
     this.running = false;
     this.destroyed = false;
     this.frameRequest = null;
@@ -175,6 +176,10 @@ export class Game {
   }
 
   update(dt, elapsedTime = dt) {
+    this.input.pollGamepad();
+    const pausePressed = this.input.pausePressed;
+    if (pausePressed && !this.gamepadPauseLatch) this.handleEscape();
+    this.gamepadPauseLatch = pausePressed;
     if (this.state.mode !== GAME_MODES.PLAYING) return;
     this.gameTime += dt;
     this.hazards.update(dt, this.level);

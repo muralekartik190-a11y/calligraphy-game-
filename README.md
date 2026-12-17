@@ -24,6 +24,7 @@ node --test
 ## Controls
 
 - **Move:** WASD or arrow keys; use the on-screen directional pad on touch devices.
+- **Gamepad:** left stick or D-pad to move; A to capture; bumpers to focus; triggers to adjust the iris; Start to pause.
 - **Aim:** right-click and drag, or drag on the canvas with touch.
 - **Adjust the iris:** mouse wheel or the touch controls.
 - **Adjust focus:** Q / E.

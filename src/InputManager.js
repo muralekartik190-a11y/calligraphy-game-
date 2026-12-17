@@ -7,6 +7,7 @@ export class InputManager {
     this.canvas = canvas;
     this.keys = new Set();
     this.touchMovement = new Set();
+    this.gamepad = null;
     this.movementState = { x: 0, y: 0 };
     this.pointer = { x: 480, y: 300 };
     this.aiming = false;
@@ -62,6 +63,15 @@ export class InputManager {
     }
     if (pressed) this.touchMovement.add(direction);
     else this.touchMovement.delete(direction);
+  }
+
+  pollGamepad() {
+    const pads = this.eventTarget.navigator?.getGamepads?.();
+    this.gamepad = pads ? Array.from(pads).find((pad) => pad?.connected !== false) || null : null;
+  }
+
+  gamepadButtonPressed(index) {
+    return Boolean(this.gamepad?.buttons[index]?.pressed);
   }
 
   clear() {
@@ -170,27 +180,50 @@ export class InputManager {
   }
 
   get movementInput() {
-    const x = Number(this.keys.has("d") || this.keys.has("arrowright") || this.touchMovement.has("right")) -
+    const keyboardX = Number(this.keys.has("d") || this.keys.has("arrowright") || this.touchMovement.has("right")) -
       Number(this.keys.has("a") || this.keys.has("arrowleft") || this.touchMovement.has("left"));
-    const y = Number(this.keys.has("s") || this.keys.has("arrowdown") || this.touchMovement.has("down")) -
+    const keyboardY = Number(this.keys.has("s") || this.keys.has("arrowdown") || this.touchMovement.has("down")) -
       Number(this.keys.has("w") || this.keys.has("arrowup") || this.touchMovement.has("up"));
-    const length = Math.hypot(x, y) || 1;
-    this.movementState.x = x / length;
-    this.movementState.y = y / length;
+    const axisX = this.gamepad?.axes[0] || 0;
+    const axisY = this.gamepad?.axes[1] || 0;
+    const gamepadX = Math.abs(axisX) >= 0.18
+      ? axisX
+      : Number(this.gamepadButtonPressed(15)) - Number(this.gamepadButtonPressed(14));
+    const gamepadY = Math.abs(axisY) >= 0.18
+      ? axisY
+      : Number(this.gamepadButtonPressed(13)) - Number(this.gamepadButtonPressed(12));
+    const x = keyboardX + gamepadX;
+    const y = keyboardY + gamepadY;
+    const length = Math.hypot(x, y);
+    const scale = length > 1 ? 1 / length : 1;
+    this.movementState.x = x * scale;
+    this.movementState.y = y * scale;
     return this.movementState;
   }
 
   get focusInput() {
-    return Number(this.keys.has("e")) - Number(this.keys.has("q"));
+    return Math.max(-1, Math.min(
+      1,
+      Number(this.keys.has("e")) - Number(this.keys.has("q")) +
+        Number(this.gamepadButtonPressed(5)) - Number(this.gamepadButtonPressed(4))
+    ));
   }
 
   get radiusInput() {
-    return Number(this.keys.has("=") || this.keys.has("+")) -
-      Number(this.keys.has("-") || this.keys.has("_"));
+    return Math.max(-1, Math.min(
+      1,
+      Number(this.keys.has("=") || this.keys.has("+")) -
+        Number(this.keys.has("-") || this.keys.has("_")) +
+        Number(this.gamepadButtonPressed(7)) - Number(this.gamepadButtonPressed(6))
+    ));
   }
 
   get capturePressed() {
-    return this.keys.has(" ");
+    return this.keys.has(" ") || this.gamepadButtonPressed(0);
+  }
+
+  get pausePressed() {
+    return this.gamepadButtonPressed(9);
   }
 
   get movement() {

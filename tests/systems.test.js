@@ -34,6 +34,7 @@ function createGame({
   coarse = false,
   anyCoarse = coarse,
   reducedMotion = false,
+  gamepads = [],
   touchControls = null,
   storage,
   denyStorage = false,
@@ -50,6 +51,7 @@ function createGame({
     addEventListener() {},
     removeEventListener() {},
     devicePixelRatio: dpr,
+    navigator: { getGamepads: () => gamepads },
     matchMedia: (query) => query.includes("prefers-reduced-motion")
       ? motionPreference
       : { matches: query.includes("any-pointer") ? anyCoarse : coarse }
@@ -422,6 +424,32 @@ test("touch movement rejects unsupported directions", () => {
 
   assert.throws(() => game.input.setTouchMovement("diagonal", true), /Unsupported touch movement/);
   assert.equal(game.input.touchMovement.size, 0);
+});
+
+test("gamepad controls move, focus, adjust iris, capture, and pause", () => {
+  const buttons = Array.from({ length: 16 }, () => ({ pressed: false }));
+  buttons[0].pressed = true;
+  buttons[5].pressed = true;
+  buttons[7].pressed = true;
+  const pad = { connected: true, axes: [0.6, 0.8], buttons };
+  const game = createGame({ gamepads: [pad] });
+
+  game.input.pollGamepad();
+  assert.deepEqual(game.input.movementInput, { x: 0.6, y: 0.8 });
+  assert.equal(game.input.focusInput, 1);
+  assert.equal(game.input.radiusInput, 1);
+  assert.equal(game.input.capturePressed, true);
+
+  buttons[9].pressed = true;
+  game.update(0);
+  assert.equal(game.state.mode, GAME_MODES.PAUSED);
+  game.update(0);
+  assert.equal(game.state.mode, GAME_MODES.PAUSED);
+  buttons[9].pressed = false;
+  game.update(0);
+  buttons[9].pressed = true;
+  game.update(0);
+  assert.equal(game.state.mode, GAME_MODES.PLAYING);
 });
 
 test("aiming does not mutate the supplied movement vector", () => {
