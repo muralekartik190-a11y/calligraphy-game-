@@ -8,7 +8,7 @@ export class LevelManager {
   }
 
   capture(target) {
-    if (this.complete || !this.acceptsTarget(target)) return false;
+    if (this.complete || !target || !this.acceptsTarget(target)) return false;
     if (this.level === 2) this.laneCaptures[target.lane] += 1;
     this.capturesInLevel += 1;
     if (this.capturesInLevel < this.capturesToAdvance) return false;
@@ -43,7 +43,7 @@ export class LevelManager {
   }
 
   acceptsTarget(target) {
-    return this.level === 1 || target?.lane === this.requiredLane;
+    return Boolean(target) && (this.level === 1 || target.lane === this.requiredLane);
   }
 
   get requiredLane() {

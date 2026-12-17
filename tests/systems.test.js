@@ -69,7 +69,7 @@ test("target manager maintains multiple varied moving silhouette targets", () =>
   targets.fill(level);
   assert.equal(targets.targets.length, 1);
 
-  for (let capture = 0; capture < level.capturesToAdvance; capture += 1) level.capture();
+  for (let capture = 0; capture < level.capturesToAdvance; capture += 1) level.capture({ lane: null });
   targets.syncLevel(level);
   assert.equal(level.level, 2);
   assert.equal(targets.targets.length, 2);
@@ -109,6 +109,14 @@ test("focus system distinguishes sharp, blurry, and misaligned silhouettes", () 
   ]);
   assert.equal(inked.reason, "ink");
   assert.equal(inked.valid, false);
+});
+
+test("level progress cannot advance without a captured target", () => {
+  const level = new LevelManager();
+
+  assert.equal(level.acceptsTarget(null), false);
+  assert.equal(level.capture(), false);
+  assert.equal(level.capturesInLevel, 0);
 });
 
 test("scoring tracks level rewards, misses, and capture accuracy", () => {
@@ -351,7 +359,7 @@ test("combo supplies clean and perfect time bonuses", () => {
 
 test("ink spills warn, cycle active, and block player movement", () => {
   const level = new LevelManager();
-  for (let capture = 0; capture < level.capturesToAdvance; capture += 1) level.capture();
+  for (let capture = 0; capture < level.capturesToAdvance; capture += 1) level.capture({ lane: null });
   const hazards = new InkSpillSystem();
   hazards.update(1, level);
   assert.equal(hazards.phaseName, "warning");
