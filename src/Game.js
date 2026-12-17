@@ -371,6 +371,7 @@ export class Game {
         break;
       case "resume":
       case "continue":
+        this.input.clear();
         this.state.mode = GAME_MODES.PLAYING;
         this.visibilityPaused = false;
         break;
@@ -449,6 +450,7 @@ export class Game {
       this.visibilityPaused = false;
       this.input.clear();
     } else if (this.state.mode === GAME_MODES.PAUSED) {
+      this.input.clear();
       this.state.mode = GAME_MODES.PLAYING;
       this.visibilityPaused = false;
     }

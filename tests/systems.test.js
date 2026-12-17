@@ -769,6 +769,19 @@ test("menu navigation, settings, pause, restart, and level selection work", () =
   assert.equal(game.level.level, 1);
 });
 
+test("resuming from pause clears movement keys pressed in the pause menu", () => {
+  const game = createGame();
+  game.handleEscape();
+  game.input.keys.add("w");
+  game.handleMenuAction("resume");
+  assert.equal(game.input.keys.has("w"), false);
+
+  game.handleEscape();
+  game.input.keys.add("d");
+  game.handleEscape();
+  assert.equal(game.input.keys.has("d"), false);
+});
+
 test("every menu button has a clickable hit area and level one starts from its button", () => {
   const menu = new MenuSystem();
   for (const mode of Object.values(GAME_MODES)) {
