@@ -126,6 +126,7 @@ test("level progress cannot advance without a captured target", () => {
 test("scoring tracks level rewards, misses, and capture accuracy", () => {
   const scoring = new ScoringSystem();
   assert.equal(scoring.award("perfect", 1, 2).points, 450);
+  assert.throws(() => scoring.award("clean", 1, Number.NaN), RangeError);
   assert.equal(scoring.award("clean", 2, 1).points, 160);
   assert.equal(scoring.penalize("blurry"), 10);
   assert.throws(() => scoring.penalize("unknown"), /invalid unknown capture/);

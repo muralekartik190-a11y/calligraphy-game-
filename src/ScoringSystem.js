@@ -15,6 +15,9 @@ export class ScoringSystem {
     if (base === undefined) {
       throw new Error(`Cannot award points for an invalid ${classification} capture.`);
     }
+    if (!Number.isSafeInteger(multiplier) || multiplier < 1) {
+      throw new RangeError("Score multipliers must be positive safe integers.");
+    }
     const points = base * multiplier;
     this.total += points;
     this.attempts += 1;
