@@ -21,6 +21,9 @@ export class Timer {
   }
 
   extend(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) {
+      throw new RangeError("Timer extensions must be finite and non-negative.");
+    }
     const previous = this.remaining;
     this.remaining = Math.min(this.maximum, this.remaining + seconds);
     return this.remaining - previous;

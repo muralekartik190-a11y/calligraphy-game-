@@ -334,6 +334,11 @@ test("combo multiplier resets and timer extensions obey the cap", () => {
   assert.equal(timer.remaining, 120);
   timer.update(120, true);
   assert.equal(timer.expired, true);
+
+  const guardedTimer = new Timer(20, 30);
+  assert.throws(() => guardedTimer.extend(Number.NaN), RangeError);
+  assert.throws(() => guardedTimer.extend(-1), RangeError);
+  assert.equal(guardedTimer.remaining, 20);
 });
 
 test("countdown warnings animate only while the timer is active", () => {
