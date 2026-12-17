@@ -6,6 +6,7 @@ import { ComboSystem } from "../src/ComboSystem.js";
 import { FocusSystem } from "../src/FocusSystem.js";
 import { Game } from "../src/Game.js";
 import { GAME_MODES } from "../src/GameModes.js";
+import { HUD } from "../src/HUD.js";
 import { InkSpillSystem } from "../src/InkSpillSystem.js";
 import { InputManager } from "../src/InputManager.js";
 import { LevelManager } from "../src/LevelManager.js";
@@ -332,6 +333,26 @@ test("game updates its displayed high score when a capture beats the record", ()
 
   assert.equal(game.state.highScore, game.state.score);
   assert.equal(new ProgressStore(storage).highScore, game.state.score);
+});
+
+test("active HUD shows the current score alongside the persisted best", () => {
+  const game = createGame();
+  game.state.highScore = 1234;
+  const labels = [];
+  const context = {
+    save() {},
+    restore() {},
+    beginPath() {},
+    roundRect() {},
+    fill() {},
+    stroke() {},
+    fillRect() {},
+    fillText: (text) => labels.push(text)
+  };
+
+  new HUD().draw(context, game.state);
+
+  assert.ok(labels.includes("SCORE 0000  ·  BEST 1234"));
 });
 
 test("combo multiplier resets and timer extensions obey the cap", () => {

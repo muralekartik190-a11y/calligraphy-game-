@@ -40,7 +40,11 @@ export class HUD {
     ctx.shadowBlur = 0;
     ctx.fillStyle = "#816442";
     ctx.font = "8px 'DM Mono', monospace";
-    ctx.fillText(`SCORE ${String(state.score).padStart(4, "0")}  CAP ${state.scoring.successfulCaptures}`, 789, 76);
+    ctx.fillText(
+      `SCORE ${String(state.score).padStart(4, "0")}  ·  BEST ${String(state.highScore).padStart(4, "0")}`,
+      789,
+      76
+    );
     ctx.fillText(`ACCURACY ${Math.round(state.scoring.accuracy)}%`, 789, 91);
 
     this.panel(ctx, 280, 18, 400, 80);
