@@ -186,11 +186,13 @@ export class Game {
     const pausePressed = this.input.pausePressed;
     if (pausePressed && !this.gamepadPauseLatch) this.handleEscape();
     this.gamepadPauseLatch = pausePressed;
+    const axisX = this.input.gamepadAxis(0);
+    const axisY = this.input.gamepadAxis(1);
     const menuInput = {
-      up: this.input.gamepadButtonPressed(12),
-      down: this.input.gamepadButtonPressed(13),
-      left: this.input.gamepadButtonPressed(14),
-      right: this.input.gamepadButtonPressed(15),
+      up: this.input.gamepadButtonPressed(12) || axisY < -0.5,
+      down: this.input.gamepadButtonPressed(13) || axisY > 0.5,
+      left: this.input.gamepadButtonPressed(14) || axisX < -0.5,
+      right: this.input.gamepadButtonPressed(15) || axisX > 0.5,
       select: this.input.gamepadButtonPressed(0)
     };
     if (this.state.mode === modeAtStart && MENU_MODES.has(modeAtStart)) {

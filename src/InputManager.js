@@ -74,6 +74,11 @@ export class InputManager {
     return Boolean(this.gamepad?.buttons[index]?.pressed);
   }
 
+  gamepadAxis(index) {
+    const axis = this.gamepad?.axes[index];
+    return Number.isFinite(axis) ? axis : 0;
+  }
+
   clear() {
     this.keys.clear();
     this.touchMovement.clear();
@@ -184,8 +189,8 @@ export class InputManager {
       Number(this.keys.has("a") || this.keys.has("arrowleft") || this.touchMovement.has("left"));
     const keyboardY = Number(this.keys.has("s") || this.keys.has("arrowdown") || this.touchMovement.has("down")) -
       Number(this.keys.has("w") || this.keys.has("arrowup") || this.touchMovement.has("up"));
-    const axisX = this.gamepad?.axes[0] || 0;
-    const axisY = this.gamepad?.axes[1] || 0;
+    const axisX = this.gamepadAxis(0);
+    const axisY = this.gamepadAxis(1);
     const gamepadX = Math.abs(axisX) >= 0.18
       ? axisX
       : Number(this.gamepadButtonPressed(15)) - Number(this.gamepadButtonPressed(14));

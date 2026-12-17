@@ -476,6 +476,26 @@ test("gamepad D-pad navigates menus and A selects without repeating while held",
   assert.equal(game.state.mode, GAME_MODES.INSTRUCTIONS);
 });
 
+test("gamepad stick navigates menus on direction changes", () => {
+  const axes = [0, 0];
+  const game = createGame({
+    gamepads: [{ connected: true, axes, buttons: [] }]
+  });
+  game.state.mode = GAME_MODES.MENU;
+
+  axes[1] = 0.7;
+  game.update(0);
+  assert.equal(game.menu.selectedButton(GAME_MODES.MENU).id, "instructions");
+  game.update(0);
+  assert.equal(game.menu.selectedButton(GAME_MODES.MENU).id, "instructions");
+
+  axes[1] = 0;
+  game.update(0);
+  axes[1] = 0.7;
+  game.update(0);
+  assert.equal(game.menu.selectedButton(GAME_MODES.MENU).id, "settings");
+});
+
 test("tutorial instructions explain gamepad gameplay controls", () => {
   const instructions = [];
   new MenuSystem().drawInstructions({
