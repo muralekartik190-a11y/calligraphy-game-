@@ -125,6 +125,8 @@ test("focus system distinguishes sharp, blurry, and misaligned silhouettes", () 
 test("aperture adjustments reject non-finite input without changing calibration", () => {
   const aperture = new Aperture();
 
+  assert.throws(() => new Aperture(2), RangeError);
+  assert.throws(() => new Aperture(3.5), RangeError);
   assert.throws(() => aperture.adjustRadius(Number.NaN), RangeError);
   assert.throws(() => aperture.adjustFocus(Number.POSITIVE_INFINITY), RangeError);
   assert.equal(aperture.targetRadius, 56);

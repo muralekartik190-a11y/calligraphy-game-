@@ -2,6 +2,9 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export class Aperture {
   constructor(bladeCount = 8) {
+    if (!Number.isSafeInteger(bladeCount) || bladeCount < 3) {
+      throw new RangeError("An aperture requires at least three whole blades.");
+    }
     this.bladeCount = bladeCount;
     this.minimumRadius = 30;
     this.maximumRadius = 73;
