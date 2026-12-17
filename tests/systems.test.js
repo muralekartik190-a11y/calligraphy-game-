@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { afterEach } from "node:test";
 import { Aperture } from "../src/Aperture.js";
 import { AudioSystem } from "../src/AudioSystem.js";
 import { ComboSystem } from "../src/ComboSystem.js";
@@ -17,6 +17,16 @@ import { Renderer } from "../src/Renderer.js";
 import { ScoringSystem } from "../src/ScoringSystem.js";
 import { TargetManager } from "../src/TargetManager.js";
 import { Timer } from "../src/Timer.js";
+
+const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+
+afterEach(() => {
+  if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+  else delete globalThis.window;
+  if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);
+  else delete globalThis.document;
+});
 
 function createGame({
   start = true,
