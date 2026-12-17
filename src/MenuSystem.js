@@ -140,8 +140,8 @@ export class MenuSystem {
       ctx.fillStyle = "#6d5136";
       ctx.font = "11px 'DM Mono', monospace";
       const scoreLabel = state.mode === GAME_MODES.LEVEL_COMPLETE
-        ? `STUDY SCORE  ${state.score}  ·  CAPTURES  ${state.scoring.successfulCaptures}`
-        : `FINAL SCORE  ${state.score}  ·  ACCURACY  ${Math.round(state.scoring.accuracy)}%`;
+        ? `STUDY ${state.score}  ·  BEST ${state.highScore}`
+        : `FINAL ${state.score}  ·  BEST ${state.highScore}  ·  ${Math.round(state.scoring.accuracy)}% ACC`;
       ctx.fillText(scoreLabel, 480, 259);
     }
 

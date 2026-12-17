@@ -9,11 +9,12 @@ import { InkSpillSystem } from "../src/InkSpillSystem.js";
 import { LevelManager } from "../src/LevelManager.js";
 import { MenuSystem } from "../src/MenuSystem.js";
 import { Player } from "../src/Player.js";
+import { ProgressStore } from "../src/ProgressStore.js";
 import { ScoringSystem } from "../src/ScoringSystem.js";
 import { TargetManager } from "../src/TargetManager.js";
 import { Timer } from "../src/Timer.js";
 
-function createGame({ start = true, dpr = 1, coarse = false, touchControls = null } = {}) {
+function createGame({ start = true, dpr = 1, coarse = false, touchControls = null, storage } = {}) {
   globalThis.window = {
     addEventListener() {},
     devicePixelRatio: dpr,
@@ -25,7 +26,7 @@ function createGame({ start = true, dpr = 1, coarse = false, touchControls = nul
     getContext: () => ({ setTransform() {} }),
     addEventListener() {}
   };
-  const game = new Game(canvas, { touchControls });
+  const game = new Game(canvas, { touchControls, storage });
   if (start) game.startLevel(1);
   return game;
 }
@@ -97,6 +98,38 @@ test("scoring tracks level rewards, misses, and capture accuracy", () => {
   assert.equal(scoring.successfulCaptures, 2);
   assert.equal(scoring.missedCaptures, 1);
   assert.ok(Math.abs(scoring.accuracy - 200 / 3) < 1e-10);
+});
+
+test("high scores persist and never decrease", () => {
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value)
+  };
+  const progress = new ProgressStore(storage);
+
+  assert.equal(progress.recordScore(120), true);
+  assert.equal(progress.recordScore(80), false);
+  assert.equal(new ProgressStore(storage).highScore, 120);
+});
+
+test("game updates its displayed high score when a capture beats the record", () => {
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value)
+  };
+  const game = createGame({ storage });
+  const target = game.targets.targets[0];
+  target.x = game.player.x;
+  target.y = game.player.y;
+  target.rotation = 0;
+  target.focus = game.aperture.focus;
+
+  game.capture();
+
+  assert.equal(game.state.highScore, game.state.score);
+  assert.equal(new ProgressStore(storage).highScore, game.state.score);
 });
 
 test("combo multiplier resets and timer extensions obey the cap", () => {

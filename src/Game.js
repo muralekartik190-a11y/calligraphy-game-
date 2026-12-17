@@ -8,6 +8,7 @@ import { InkSpillSystem } from "./InkSpillSystem.js";
 import { LevelManager } from "./LevelManager.js";
 import { MenuSystem } from "./MenuSystem.js";
 import { Player } from "./Player.js";
+import { ProgressStore } from "./ProgressStore.js";
 import { Renderer } from "./Renderer.js";
 import { ScoringSystem } from "./ScoringSystem.js";
 import { TargetManager } from "./TargetManager.js";
@@ -39,6 +40,7 @@ export class Game {
     this.targets = new TargetManager(this.level);
     this.focusSystem = new FocusSystem();
     this.scoring = new ScoringSystem();
+    this.progress = new ProgressStore(options.storage || window.localStorage);
     this.effects = new VisualEffects();
     this.hazards = new InkSpillSystem();
     this.hazards.update(0, this.level);
@@ -60,6 +62,7 @@ export class Game {
       mode: GAME_MODES.MENU,
       selectedLevel: 1,
       score: 0,
+      highScore: this.progress.highScore,
       feedback: {
         aligned: false,
         classification: focusResult.classification,
@@ -214,6 +217,8 @@ export class Game {
     const reward = this.scoring.award(result.classification, this.level.level, comboReward.multiplier);
     const secondsAdded = this.timer.extend(comboReward.timeBonus);
     this.state.score = this.scoring.total;
+    this.progress.recordScore(this.state.score);
+    this.state.highScore = this.progress.highScore;
     this.aperture.flash();
     this.audio.play("shutter");
     if (result.classification === "perfect" || this.combo.count >= 3) this.audio.play("combo");
@@ -249,6 +254,8 @@ export class Game {
   rejectCapture(classification, message) {
     this.scoring.penalize(classification);
     this.state.score = this.scoring.total;
+    this.progress.recordScore(this.state.score);
+    this.state.highScore = this.progress.highScore;
     this.combo.miss();
     this.state.feedback = { aligned: false, classification, text: message };
   }
