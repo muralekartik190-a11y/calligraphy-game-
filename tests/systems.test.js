@@ -297,6 +297,15 @@ test("accessible status announces keyboard menu selection changes", () => {
   assert.match(statusElement.textContent, /Selected HOW TO PLAY/);
 });
 
+test("accessible status announces audio setting changes", () => {
+  const statusElement = { textContent: "" };
+  const game = createGame({ start: false, statusElement });
+
+  game.handleMenuAction("mute");
+
+  assert.equal(statusElement.textContent, "Sound muted. Volume 35 percent.");
+});
+
 test("reduced-motion preference disables decorative renderer animation", () => {
   const game = createGame({ start: false, reducedMotion: true });
   game.renderer.drawBackground = () => {};

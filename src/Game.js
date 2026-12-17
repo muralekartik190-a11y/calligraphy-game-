@@ -380,14 +380,17 @@ export class Game {
       case "mute":
         this.audio.toggleMuted();
         this.persistAudioSettings();
+        this.announceAudioSettings();
         break;
       case "volumeDown":
         this.audio.setVolume(this.audio.volume - 0.1);
         this.persistAudioSettings();
+        this.announceAudioSettings();
         break;
       case "volumeUp":
         this.audio.setVolume(this.audio.volume + 0.1);
         this.persistAudioSettings();
+        this.announceAudioSettings();
         break;
       default:
         throw new Error(`Unknown menu action: ${action}`);
@@ -396,6 +399,13 @@ export class Game {
 
   persistAudioSettings() {
     this.progress.setAudioSettings(this.audio.volume, this.audio.muted);
+  }
+
+  announceAudioSettings() {
+    if (this.statusElement) {
+      const state = this.audio.muted ? "muted" : "on";
+      this.statusElement.textContent = `Sound ${state}. Volume ${Math.round(this.audio.volume * 100)} percent.`;
+    }
   }
 
   startLevel(levelNumber) {
