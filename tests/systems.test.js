@@ -476,6 +476,17 @@ test("gamepad D-pad navigates menus and A selects without repeating while held",
   assert.equal(game.state.mode, GAME_MODES.INSTRUCTIONS);
 });
 
+test("tutorial instructions explain gamepad gameplay controls", () => {
+  const instructions = [];
+  new MenuSystem().drawInstructions({
+    fillText: (line) => instructions.push(line)
+  });
+
+  assert.ok(instructions.some((line) => line.includes("GAMEPAD MOVE")));
+  assert.ok(instructions.some((line) => line.includes("BUMPERS FOCUS")));
+  assert.ok(instructions.some((line) => line.includes("GAMEPAD A TO CAPTURE")));
+});
+
 test("aiming does not mutate the supplied movement vector", () => {
   const player = new Player();
   const movement = { x: 0, y: 1 };

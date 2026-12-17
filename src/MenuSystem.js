@@ -61,9 +61,10 @@ const SCREEN_COPY = {
 };
 
 const INSTRUCTION_LINES = [
-  "WASD / ARROWS move · use the touch arrows on mobile",
-  "Right-drag / touch-drag to aim · wheel or touch pad adjusts iris",
-  "Q / E adjusts focus · click / Space / touch CAPTURE",
+  "WASD / ARROWS OR GAMEPAD MOVE · TOUCH D-PAD ON MOBILE",
+  "Right-drag / touch-drag to aim",
+  "Q / E OR BUMPERS FOCUS · WHEEL / TRIGGERS IRIS",
+  "CLICK / SPACE / GAMEPAD A TO CAPTURE",
   "Clean strokes extend time and build a score-multiplying combo",
   "Level II requires alternating LEFT and RIGHT captures",
   "Ink warnings precede spills; active ink blocks movement and capture"
@@ -171,7 +172,7 @@ export class MenuSystem {
     ctx.fillStyle = "#604a35";
     ctx.font = "9px 'DM Mono', monospace";
     INSTRUCTION_LINES.forEach((line, index) => {
-      ctx.fillText(line, 480, 258 + index * 23);
+      ctx.fillText(line, 480, 258 + index * 19);
     });
   }
 
