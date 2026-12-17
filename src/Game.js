@@ -94,7 +94,7 @@ export class Game {
         this.audio.play("focus");
       }
     });
-    this.previousTime = 0;
+    this.previousTime = null;
     this.gameTime = 0;
     this.lastMoveSound = -Infinity;
     this.lastFocusSound = -Infinity;
@@ -119,16 +119,19 @@ export class Game {
   }
 
   frame(timestamp) {
-    const dt = this.previousTime === 0 ? 0 : Math.min((timestamp - this.previousTime) / 1000, 0.05);
+    const elapsedTime = this.previousTime === null
+      ? 0
+      : Math.max(0, (timestamp - this.previousTime) / 1000);
+    const dt = Math.min(elapsedTime, 0.05);
     this.previousTime = timestamp;
-    this.update(dt);
+    this.update(dt, elapsedTime);
     this.state.pointer = this.input.pointer;
     this.updateTouchControls();
     this.renderer.render(this.state, dt);
     requestAnimationFrame(this.frame);
   }
 
-  update(dt) {
+  update(dt, elapsedTime = dt) {
     if (this.state.mode !== GAME_MODES.PLAYING) return;
     this.gameTime += dt;
     this.hazards.update(dt, this.level);
@@ -155,7 +158,7 @@ export class Game {
     this.player.setAim(this.input.aiming ? this.input.pointer : null);
     this.player.update(dt, { movement }, this.hazards.activeSpills);
     this.targets.update(dt, this.level);
-    this.timer.update(dt, true);
+    this.timer.update(elapsedTime, true);
     this.effects.update(dt);
 
     if (this.timer.expired) {

@@ -329,6 +329,23 @@ test("countdown expiry ends play and freezes subsequent updates", () => {
   assert.equal(game.timer.remaining, 0);
 });
 
+test("countdown uses elapsed time when simulation frames are capped", () => {
+  const game = createGame();
+  const initialTime = game.timer.remaining;
+  const requestFrame = globalThis.requestAnimationFrame;
+  game.renderer.render = () => {};
+  globalThis.requestAnimationFrame = () => {};
+
+  try {
+    game.frame(1000);
+    game.frame(1100);
+  } finally {
+    globalThis.requestAnimationFrame = requestFrame;
+  }
+
+  assert.ok(Math.abs(game.timer.remaining - (initialTime - 0.1)) < 1e-10);
+});
+
 test("menu navigation, settings, pause, restart, and level selection work", () => {
   const game = createGame({ start: false });
   assert.equal(game.state.mode, GAME_MODES.MENU);
