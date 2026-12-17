@@ -497,9 +497,11 @@ test("ink spills warn, cycle active, and block player movement", () => {
   hazards.update(1, level);
   assert.equal(hazards.phaseName, "warning");
   assert.equal(hazards.activeSpills.length, 0);
+  assert.equal(hazards.phaseRemaining, 1.5);
   hazards.update(2, level);
   assert.equal(hazards.phaseName, "active");
   assert.equal(hazards.activeSpills.length, 1);
+  assert.equal(hazards.phaseRemaining, 6.5);
 
   const spill = hazards.activeSpills[0];
   const player = new Player();

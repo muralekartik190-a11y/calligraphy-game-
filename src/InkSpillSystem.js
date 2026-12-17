@@ -71,6 +71,19 @@ export class InkSpillSystem {
     return this.active;
   }
 
+  get phaseRemaining() {
+    const phase = this.elapsed % CYCLE_LENGTH;
+    if (phase < WARNING_LENGTH) return WARNING_LENGTH - phase;
+    if (phase < WARNING_LENGTH + ACTIVE_LENGTH) return WARNING_LENGTH + ACTIVE_LENGTH - phase;
+    if (phase < WARNING_LENGTH * 2 + ACTIVE_LENGTH) {
+      return WARNING_LENGTH * 2 + ACTIVE_LENGTH - phase;
+    }
+    if (phase < WARNING_LENGTH * 2 + ACTIVE_LENGTH * 2) {
+      return WARNING_LENGTH * 2 + ACTIVE_LENGTH * 2 - phase;
+    }
+    return CYCLE_LENGTH - phase;
+  }
+
   blocksPoint(x, y, padding = 0) {
     return this.activeSpills.some((spill) =>
       Math.hypot(x - spill.x, y - spill.y) < spill.radius + padding

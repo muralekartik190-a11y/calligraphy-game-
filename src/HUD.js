@@ -58,7 +58,10 @@ export class HUD {
     ctx.fillStyle = state.hazards.phaseName === "active" ? "#a43f2e" :
       state.hazards.phaseName === "warning" ? "#9a6b27" : "#80694a";
     ctx.font = "8px 'DM Mono', monospace";
-    ctx.fillText(state.level.difficulty.activeHazards ? state.hazards.warning : "INK HAZARDS OFF · TUTORIAL STUDIO", 480, 85);
+    const hazardStatus = state.level.difficulty.activeHazards
+      ? `${state.hazards.warning} · ${Math.ceil(state.hazards.phaseRemaining)}s`
+      : "INK HAZARDS OFF · TUTORIAL STUDIO";
+    ctx.fillText(hazardStatus, 480, 85);
     ctx.textAlign = "start";
 
     this.panel(ctx, 22, 506, 916, 74, 0.9);
