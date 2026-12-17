@@ -291,7 +291,7 @@ export class Renderer {
     const ctx = this.ctx;
     this.particles.forEach((particle) => {
       const drift = this.elapsed * (5 + particle.size * 2);
-      const y = (particle.y - drift + 470) % 470;
+      const y = ((particle.y - drift) % 470 + 470) % 470;
       const opacity = 0.14 + (Math.sin(this.elapsed * 1.5 + particle.phase) + 1) * 0.08;
       ctx.fillStyle = `rgba(42, 33, 25, ${opacity})`;
       ctx.beginPath();

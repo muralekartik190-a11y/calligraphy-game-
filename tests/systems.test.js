@@ -13,6 +13,7 @@ import { LevelManager } from "../src/LevelManager.js";
 import { MenuSystem } from "../src/MenuSystem.js";
 import { Player } from "../src/Player.js";
 import { ProgressStore } from "../src/ProgressStore.js";
+import { Renderer } from "../src/Renderer.js";
 import { ScoringSystem } from "../src/ScoringSystem.js";
 import { TargetManager } from "../src/TargetManager.js";
 import { Timer } from "../src/Timer.js";
@@ -300,6 +301,24 @@ test("reduced-motion preference disables decorative renderer animation", () => {
 
   assert.equal(game.renderer.reducedMotion, true);
   assert.equal(game.renderer.elapsed, 0);
+});
+
+test("background particles wrap correctly after long sessions", () => {
+  const positions = [];
+  const context = {
+    beginPath() {},
+    arc(_x, y) {
+      positions.push(y);
+    },
+    fill() {}
+  };
+  const renderer = new Renderer(context, new MenuSystem());
+  renderer.elapsed = 1000;
+
+  renderer.drawParticles();
+
+  assert.equal(positions.length, 28);
+  assert.ok(positions.every((y) => y >= 0 && y < 470));
 });
 
 test("pointer coordinates scale to the game and stay within the canvas", () => {
