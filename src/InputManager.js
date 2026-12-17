@@ -68,8 +68,15 @@ export class InputManager {
 
   updatePointer(event) {
     const bounds = this.canvas.getBoundingClientRect();
-    this.pointer.x = (event.clientX - bounds.left) * (GAME_WIDTH / bounds.width);
-    this.pointer.y = (event.clientY - bounds.top) * (GAME_HEIGHT / bounds.height);
+    if (bounds.width <= 0 || bounds.height <= 0) return;
+    this.pointer.x = Math.max(0, Math.min(
+      GAME_WIDTH,
+      (event.clientX - bounds.left) * (GAME_WIDTH / bounds.width)
+    ));
+    this.pointer.y = Math.max(0, Math.min(
+      GAME_HEIGHT,
+      (event.clientY - bounds.top) * (GAME_HEIGHT / bounds.height)
+    ));
   }
 
   handlePointerMove(event) {

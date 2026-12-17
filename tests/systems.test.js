@@ -24,6 +24,7 @@ function createGame({ start = true, dpr = 1, coarse = false, touchControls = nul
     width: 960,
     height: 600,
     getContext: () => ({ setTransform() {} }),
+    getBoundingClientRect: () => ({ left: 10, top: 20, width: 480, height: 300 }),
     addEventListener() {}
   };
   const game = new Game(canvas, { touchControls, storage });
@@ -111,6 +112,19 @@ test("high scores persist and never decrease", () => {
   assert.equal(progress.recordScore(120), true);
   assert.equal(progress.recordScore(80), false);
   assert.equal(new ProgressStore(storage).highScore, 120);
+});
+
+test("pointer coordinates scale to the game and stay within the canvas", () => {
+  const game = createGame({ start: false });
+
+  game.input.updatePointer({ clientX: 250, clientY: 170 });
+  assert.deepEqual(game.input.pointer, { x: 480, y: 300 });
+  game.input.updatePointer({ clientX: 1000, clientY: -10 });
+  assert.deepEqual(game.input.pointer, { x: 960, y: 0 });
+
+  game.canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 });
+  game.input.updatePointer({ clientX: 1, clientY: 1 });
+  assert.deepEqual(game.input.pointer, { x: 960, y: 0 });
 });
 
 test("game updates its displayed high score when a capture beats the record", () => {
