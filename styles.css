@@ -71,6 +71,11 @@ canvas {
   touch-action: none;
 }
 
+canvas:focus-visible {
+  outline: 3px solid #2e593f;
+  outline-offset: -4px;
+}
+
 .touch-controls { display: none; }
 
 .visually-hidden {
