@@ -66,6 +66,9 @@ export class AudioSystem {
   }
 
   setMuted(muted) {
+    if (typeof muted !== "boolean") {
+      throw new TypeError("Mute state must be a boolean.");
+    }
     this.muted = muted;
     if (this.master) this.master.gain.setTargetAtTime(muted ? 0 : this.volume, this.context.currentTime, 0.025);
   }
@@ -76,6 +79,9 @@ export class AudioSystem {
   }
 
   setVolume(volume) {
+    if (!Number.isFinite(volume)) {
+      throw new RangeError("Volume must be a finite number.");
+    }
     this.volume = Math.max(0, Math.min(1, volume));
     if (this.master && !this.muted) {
       this.master.gain.setTargetAtTime(this.volume, this.context.currentTime, 0.025);

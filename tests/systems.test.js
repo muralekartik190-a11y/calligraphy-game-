@@ -186,6 +186,17 @@ test("audio initialization failure does not interrupt gameplay input", () => {
   }
 });
 
+test("audio controls reject invalid values without corrupting settings", () => {
+  const audio = new AudioSystem();
+
+  assert.throws(() => audio.setVolume(Number.NaN), RangeError);
+  assert.throws(() => audio.setMuted("yes"), TypeError);
+  assert.equal(audio.volume, 0.35);
+  assert.equal(audio.muted, false);
+  audio.setVolume(2);
+  assert.equal(audio.volume, 1);
+});
+
 test("input disposal unregisters keyboard, pointer, and canvas listeners", () => {
   const registeredWindow = [];
   const removedWindow = [];
