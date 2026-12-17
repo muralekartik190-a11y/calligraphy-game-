@@ -1,5 +1,13 @@
+const validateDuration = (duration, maximum) => {
+  if (!Number.isFinite(duration) || duration < 0 ||
+    !Number.isFinite(maximum) || maximum < duration) {
+    throw new RangeError("Timer duration and maximum must be finite, non-negative, and ordered.");
+  }
+};
+
 export class Timer {
   constructor(duration = 75, maximum = 120) {
+    validateDuration(duration, maximum);
     this.duration = duration;
     this.maximum = maximum;
     this.remaining = duration;
@@ -7,6 +15,7 @@ export class Timer {
   }
 
   reset(duration = this.duration, maximum = this.maximum) {
+    validateDuration(duration, maximum);
     this.duration = duration;
     this.maximum = maximum;
     this.remaining = duration;
@@ -14,6 +23,7 @@ export class Timer {
   }
 
   configureLevel(duration, maximum) {
+    validateDuration(duration, maximum);
     this.duration = duration;
     this.maximum = maximum;
     this.remaining = Math.min(this.remaining, maximum, duration);

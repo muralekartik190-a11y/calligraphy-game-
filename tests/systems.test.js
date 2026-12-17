@@ -451,6 +451,17 @@ test("countdown warnings animate only while the timer is active", () => {
   assert.notEqual(timer.warningPhase, warningPhase);
 });
 
+test("timer rejects invalid duration configurations without changing its state", () => {
+  const timer = new Timer(20, 30);
+
+  assert.throws(() => new Timer(31, 30), RangeError);
+  assert.throws(() => timer.reset(Number.NaN, 30), RangeError);
+  assert.throws(() => timer.configureLevel(20, 10), RangeError);
+  assert.equal(timer.duration, 20);
+  assert.equal(timer.maximum, 30);
+  assert.equal(timer.remaining, 20);
+});
+
 test("combo supplies clean and perfect time bonuses", () => {
   const combo = new ComboSystem();
   assert.deepEqual(combo.capture("clean"), { multiplier: 1, timeBonus: 2, streakBonus: 0 });
