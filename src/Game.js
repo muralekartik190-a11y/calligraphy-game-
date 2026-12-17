@@ -108,6 +108,7 @@ export class Game {
     this.lastMoveSound = -Infinity;
     this.lastFocusSound = -Infinity;
     this.lastHazardMessage = this.hazards.warning;
+    this.lastAnnouncedHazard = this.hazards.warning;
     this.captureLatch = false;
     this.visibilityPaused = false;
     this.lastAnnouncedMode = null;
@@ -512,6 +513,7 @@ export class Game {
       this.lastAnnouncedMode = this.state.mode;
       const selectedButton = this.menu.selectedButton(this.state.mode);
       this.lastAnnouncedSelection = selectedButton?.id || null;
+      this.lastAnnouncedHazard = this.hazards.warning;
       this.lastAnnouncedCaptures = this.scoring.successfulCaptures;
       this.lastAnnouncedMisses = this.scoring.missedCaptures;
       switch (this.state.mode) {
@@ -554,6 +556,12 @@ export class Game {
         this.lastAnnouncedSelection = selection;
         if (selectedButton) message = `Selected ${this.menu.buttonLabel(selectedButton, this.state)}.`;
       }
+    } else if (
+      this.level.difficulty.activeHazards &&
+      this.hazards.warning !== this.lastAnnouncedHazard
+    ) {
+      this.lastAnnouncedHazard = this.hazards.warning;
+      message = `${this.hazards.warning}. ${Math.ceil(this.hazards.phaseRemaining)} seconds.`;
     } else if (this.scoring.successfulCaptures !== this.lastAnnouncedCaptures) {
       this.lastAnnouncedCaptures = this.scoring.successfulCaptures;
       message = `${this.state.feedback.classification} capture. Score ${this.state.score}.`;

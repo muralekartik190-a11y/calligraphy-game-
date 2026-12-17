@@ -326,6 +326,19 @@ test("accessible status announces audio setting changes", () => {
   assert.equal(statusElement.textContent, "Sound muted. Volume 35 percent.");
 });
 
+test("accessible status announces level two ink hazard changes", () => {
+  const statusElement = { textContent: "" };
+  const game = createGame({ start: false, statusElement });
+  game.startLevel(2);
+  game.lastAnnouncedMode = GAME_MODES.PLAYING;
+  game.lastAnnouncedHazard = game.hazards.warning;
+  game.hazards.update(3, game.level);
+
+  game.announceStatus();
+
+  assert.match(statusElement.textContent, /ACTIVE INK SPILL.*seconds/);
+});
+
 test("reduced-motion preference disables decorative renderer animation", () => {
   const game = createGame({ start: false, reducedMotion: true });
   game.renderer.drawBackground = () => {};
