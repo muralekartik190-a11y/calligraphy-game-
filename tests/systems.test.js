@@ -127,6 +127,17 @@ test("pointer coordinates scale to the game and stay within the canvas", () => {
   assert.deepEqual(game.input.pointer, { x: 960, y: 0 });
 });
 
+test("aiming does not mutate the supplied movement vector", () => {
+  const player = new Player();
+  const movement = { x: 0, y: 1 };
+  player.setAim({ x: 600, y: 330 });
+
+  player.update(0.1, { movement });
+
+  assert.deepEqual(movement, { x: 0, y: 1 });
+  assert.ok(player.x > 480);
+});
+
 test("game updates its displayed high score when a capture beats the record", () => {
   const values = new Map();
   const storage = {

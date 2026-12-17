@@ -19,7 +19,7 @@ export class Player {
 
   update(dt, input, activeSpills = []) {
     this.blockedByInk = false;
-    const movement = input.movement;
+    const movement = { x: input.movement.x, y: input.movement.y };
     if (this.aim) {
       const dx = this.aim.x - this.x;
       const dy = this.aim.y - this.y;
