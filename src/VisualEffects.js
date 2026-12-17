@@ -3,9 +3,11 @@ export class VisualEffects {
     this.particles = [];
     this.popups = [];
     this.comboNotice = null;
+    this.reducedMotion = false;
   }
 
   capture(target, points, classification, comboCount, multiplier, secondsAdded) {
+    if (this.reducedMotion) return;
     for (let index = 0; index < 22; index += 1) {
       const angle = (Math.PI * 2 * index) / 22 + Math.random() * 0.18;
       const speed = 34 + Math.random() * 108;

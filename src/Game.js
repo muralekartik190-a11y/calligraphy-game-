@@ -58,8 +58,10 @@ export class Game {
     this.motionPreferenceHandler = (event) => {
       this.reducedMotion = event.matches;
       this.renderer.reducedMotion = this.reducedMotion;
+      this.effects.reducedMotion = this.reducedMotion;
     };
     this.motionPreference?.addEventListener?.("change", this.motionPreferenceHandler);
+    this.effects.reducedMotion = this.reducedMotion;
     const focusResult = this.withCapturePermission(this.focusSystem.evaluate(
       this.player,
       this.aperture,

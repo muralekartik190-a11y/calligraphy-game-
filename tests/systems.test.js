@@ -362,6 +362,10 @@ test("renderer follows live reduced-motion preference changes", () => {
 
   assert.equal(game.reducedMotion, true);
   assert.equal(game.renderer.reducedMotion, true);
+  assert.equal(game.effects.reducedMotion, true);
+  game.effects.capture({ x: 0, y: 0, scale: 1 }, 100, "clean", 1, 1, 2);
+  assert.equal(game.effects.particles.length, 0);
+  assert.equal(game.effects.popups.length, 0);
 });
 
 test("background particles wrap correctly after long sessions", () => {
