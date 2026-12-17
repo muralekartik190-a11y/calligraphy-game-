@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Aperture } from "../src/Aperture.js";
+import { AudioSystem } from "../src/AudioSystem.js";
 import { ComboSystem } from "../src/ComboSystem.js";
 import { FocusSystem } from "../src/FocusSystem.js";
 import { Game } from "../src/Game.js";
@@ -149,6 +150,28 @@ test("audio preferences persist and are restored by a new game", () => {
   const restored = createGame({ start: false, storage });
   assert.equal(restored.audio.muted, true);
   assert.ok(Math.abs(restored.audio.volume - 0.25) < 1e-10);
+});
+
+test("audio initialization failure does not interrupt gameplay input", () => {
+  const originalWindow = globalThis.window;
+  const originalWarn = console.warn;
+  globalThis.window = {
+    AudioContext: class {
+      constructor() {
+        throw new Error("audio device unavailable");
+      }
+    }
+  };
+  console.warn = () => {};
+
+  try {
+    const audio = new AudioSystem();
+    assert.doesNotThrow(() => audio.play("shutter"));
+    assert.equal(audio.context, null);
+  } finally {
+    globalThis.window = originalWindow;
+    console.warn = originalWarn;
+  }
 });
 
 test("game starts when browser storage access is denied", () => {

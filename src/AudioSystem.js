@@ -22,10 +22,17 @@ export class AudioSystem {
     if (!this.context) {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (!AudioContext) return;
-      this.context = new AudioContext();
-      this.master = this.context.createGain();
-      this.master.gain.value = this.muted ? 0 : this.volume;
-      this.master.connect(this.context.destination);
+      try {
+        const context = new AudioContext();
+        const master = context.createGain();
+        master.gain.value = this.muted ? 0 : this.volume;
+        master.connect(context.destination);
+        this.context = context;
+        this.master = master;
+      } catch (error) {
+        console.warn("Web Audio could not be initialized; continuing without sound.", error);
+        return;
+      }
     }
     if (this.context.state === "suspended") {
       this.context.resume().catch((error) => {
