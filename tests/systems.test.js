@@ -69,6 +69,12 @@ test("target manager maintains multiple varied moving silhouette targets", () =>
   assert.notEqual(targets.targets[0].x, before);
   assert.ok(Number.isFinite(targets.targets[0].vx));
   assert.ok(targets.targets[0].worldCaptureZone.length >= 8);
+  targets.update(10000, level);
+  assert.ok(targets.targets[0].phase >= 0 && targets.targets[0].phase < Math.PI * 2);
+
+  const aperture = new Aperture();
+  aperture.update(10000);
+  assert.ok(aperture.rotation >= 0 && aperture.rotation < Math.PI * 2);
 
   targets.despawn(targets.targets[0].id);
   targets.fill(level);

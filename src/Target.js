@@ -62,7 +62,7 @@ export class Target {
     const speed = level.difficulty.speed;
     const levelOne = level.level === 1;
     const phaseRate = levelOne ? 0.52 : this.movementPattern === "orbit" ? 0.72 : 0.82;
-    this.phase += dt * speed * phaseRate;
+    this.phase = (this.phase + dt * speed * phaseRate) % TAU;
     const phase = this.phase;
     const slotOffset = this.slot * 1.1;
     const laneCenter = this.lane === 0 ? 300 : this.lane === 1 ? 660 : 480;

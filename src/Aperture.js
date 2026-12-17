@@ -36,7 +36,7 @@ export class Aperture {
     const blend = 1 - Math.exp(-dt * 8);
     this.radius += (this.targetRadius - this.radius) * blend;
     this.focus += (this.targetFocus - this.focus) * blend;
-    this.rotation += dt * 0.055;
+    this.rotation = (this.rotation + dt * 0.055) % (Math.PI * 2);
     this.captureFlash = Math.max(0, this.captureFlash - dt * 2.4);
     this.shutterTimer = Math.max(0, this.shutterTimer - dt * 5);
     this.blades.forEach((blade, index) => {
