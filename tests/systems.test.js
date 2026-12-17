@@ -14,7 +14,15 @@ import { ScoringSystem } from "../src/ScoringSystem.js";
 import { TargetManager } from "../src/TargetManager.js";
 import { Timer } from "../src/Timer.js";
 
-function createGame({ start = true, dpr = 1, coarse = false, touchControls = null, storage, denyStorage = false } = {}) {
+function createGame({
+  start = true,
+  dpr = 1,
+  coarse = false,
+  touchControls = null,
+  storage,
+  denyStorage = false,
+  statusElement = null
+} = {}) {
   const mockWindow = {
     addEventListener() {},
     devicePixelRatio: dpr,
@@ -35,7 +43,7 @@ function createGame({ start = true, dpr = 1, coarse = false, touchControls = nul
     getBoundingClientRect: () => ({ left: 10, top: 20, width: 480, height: 300 }),
     addEventListener() {}
   };
-  const game = new Game(canvas, { touchControls, storage });
+  const game = new Game(canvas, { touchControls, storage, statusElement });
   if (start) game.startLevel(1);
   return game;
 }
@@ -134,6 +142,26 @@ test("game starts when browser storage access is denied", () => {
   } finally {
     console.warn = originalWarn;
   }
+});
+
+test("accessible status announces mode and capture changes without repeating", () => {
+  const statusElement = { textContent: "" };
+  const game = createGame({ statusElement });
+  game.announceStatus();
+  assert.equal(statusElement.textContent, "Level 1 started.");
+
+  const target = game.targets.targets[0];
+  target.x = game.player.x;
+  target.y = game.player.y;
+  target.rotation = 0;
+  target.focus = game.aperture.focus;
+  game.capture();
+  game.announceStatus();
+  assert.match(statusElement.textContent, /capture\. Score/);
+
+  const message = statusElement.textContent;
+  game.announceStatus();
+  assert.equal(statusElement.textContent, message);
 });
 
 test("pointer coordinates scale to the game and stay within the canvas", () => {

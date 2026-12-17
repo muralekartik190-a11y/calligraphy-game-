@@ -32,6 +32,8 @@ node --test
 - **Restart the current level:** R.
 
 The in-game instructions and HUD also show the relevant controls.
+Screen readers receive polite announcements for level changes, pauses,
+captures, misses, and end-of-game results.
 
 ## Levels
 

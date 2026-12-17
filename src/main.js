@@ -2,12 +2,13 @@ import { Game } from "./Game.js";
 
 const canvas = document.querySelector("#game-canvas");
 const touchControls = document.querySelector("#touch-controls");
+const statusElement = document.querySelector("#game-status");
 
 if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error("The game canvas could not be found.");
 }
 
-const game = new Game(canvas, { touchControls });
+const game = new Game(canvas, { touchControls, statusElement });
 if (touchControls) {
   touchControls.addEventListener("click", (event) => {
     const button = event.target.closest("[data-touch-action]");

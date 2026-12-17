@@ -48,6 +48,7 @@ export class Game {
     this.menu = new MenuSystem();
     this.audio = new AudioSystem();
     this.touchControls = options.touchControls || null;
+    this.statusElement = options.statusElement || null;
     this.touchEnabled = Boolean(
       window.matchMedia?.("(pointer: coarse)").matches || "ontouchstart" in window
     );
@@ -102,6 +103,9 @@ export class Game {
     this.lastHazardMessage = this.hazards.warning;
     this.captureLatch = false;
     this.visibilityPaused = false;
+    this.lastAnnouncedMode = null;
+    this.lastAnnouncedCaptures = 0;
+    this.lastAnnouncedMisses = 0;
     this.frame = this.frame.bind(this);
   }
 
@@ -128,6 +132,7 @@ export class Game {
     this.update(dt, elapsedTime);
     this.state.pointer = this.input.pointer;
     this.updateTouchControls();
+    this.announceStatus();
     this.renderer.render(this.state, dt);
     requestAnimationFrame(this.frame);
   }
@@ -441,6 +446,56 @@ export class Game {
       const hidden = !this.touchEnabled || this.state.mode !== GAME_MODES.PLAYING;
       if (this.touchControls.hidden !== hidden) this.touchControls.hidden = hidden;
     }
+  }
+
+  announceStatus() {
+    if (!this.statusElement) return;
+
+    let message = "";
+    if (this.state.mode !== this.lastAnnouncedMode) {
+      const previousMode = this.lastAnnouncedMode;
+      this.lastAnnouncedMode = this.state.mode;
+      this.lastAnnouncedCaptures = this.scoring.successfulCaptures;
+      this.lastAnnouncedMisses = this.scoring.missedCaptures;
+      switch (this.state.mode) {
+        case GAME_MODES.PLAYING:
+          message = previousMode === GAME_MODES.PAUSED
+            ? "Game resumed."
+            : `Level ${this.level.level} started.`;
+          break;
+        case GAME_MODES.PAUSED:
+          message = "Game paused.";
+          break;
+        case GAME_MODES.LEVEL_COMPLETE:
+          message = `Level 1 complete. Score ${this.state.score}.`;
+          break;
+        case GAME_MODES.GAME_OVER:
+          message = `Time is up. Final score ${this.state.score}.`;
+          break;
+        case GAME_MODES.GAME_COMPLETE:
+          message = `Both levels complete. Final score ${this.state.score}.`;
+          break;
+        case GAME_MODES.LEVEL_SELECT:
+          message = "Choose a level.";
+          break;
+        case GAME_MODES.INSTRUCTIONS:
+          message = "Game instructions.";
+          break;
+        case GAME_MODES.SETTINGS:
+          message = "Game settings.";
+          break;
+        default:
+          message = "Main menu.";
+      }
+    } else if (this.scoring.successfulCaptures !== this.lastAnnouncedCaptures) {
+      this.lastAnnouncedCaptures = this.scoring.successfulCaptures;
+      message = `${this.state.feedback.classification} capture. Score ${this.state.score}.`;
+    } else if (this.scoring.missedCaptures !== this.lastAnnouncedMisses) {
+      this.lastAnnouncedMisses = this.scoring.missedCaptures;
+      message = `Capture missed. ${this.state.feedback.text}.`;
+    }
+
+    if (message) this.statusElement.textContent = message;
   }
 
   handleVisibilityChange() {
