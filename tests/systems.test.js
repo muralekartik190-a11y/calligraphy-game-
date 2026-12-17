@@ -277,6 +277,17 @@ test("accessible status announces mode and capture changes without repeating", (
   assert.equal(statusElement.textContent, message);
 });
 
+test("accessible status announces keyboard menu selection changes", () => {
+  const statusElement = { textContent: "" };
+  const game = createGame({ start: false, statusElement });
+
+  game.announceStatus();
+  assert.match(statusElement.textContent, /Selected BEGIN A STUDY/);
+  game.handleMenuKey({ key: "ArrowDown", shiftKey: false });
+  game.announceStatus();
+  assert.match(statusElement.textContent, /Selected HOW TO PLAY/);
+});
+
 test("reduced-motion preference disables decorative renderer animation", () => {
   const game = createGame({ start: false, reducedMotion: true });
   game.renderer.drawBackground = () => {};

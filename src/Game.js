@@ -105,6 +105,7 @@ export class Game {
     this.captureLatch = false;
     this.visibilityPaused = false;
     this.lastAnnouncedMode = null;
+    this.lastAnnouncedSelection = null;
     this.lastAnnouncedCaptures = 0;
     this.lastAnnouncedMisses = 0;
     this.running = false;
@@ -490,6 +491,8 @@ export class Game {
     if (this.state.mode !== this.lastAnnouncedMode) {
       const previousMode = this.lastAnnouncedMode;
       this.lastAnnouncedMode = this.state.mode;
+      const selectedButton = this.menu.selectedButton(this.state.mode);
+      this.lastAnnouncedSelection = selectedButton?.id || null;
       this.lastAnnouncedCaptures = this.scoring.successfulCaptures;
       this.lastAnnouncedMisses = this.scoring.missedCaptures;
       switch (this.state.mode) {
@@ -521,6 +524,16 @@ export class Game {
           break;
         default:
           message = "Main menu.";
+      }
+      if (MENU_MODES.has(this.state.mode) && selectedButton) {
+        message += ` Selected ${this.menu.buttonLabel(selectedButton, this.state)}.`;
+      }
+    } else if (MENU_MODES.has(this.state.mode)) {
+      const selectedButton = this.menu.selectedButton(this.state.mode);
+      const selection = selectedButton?.id || null;
+      if (selection !== this.lastAnnouncedSelection) {
+        this.lastAnnouncedSelection = selection;
+        if (selectedButton) message = `Selected ${this.menu.buttonLabel(selectedButton, this.state)}.`;
       }
     } else if (this.scoring.successfulCaptures !== this.lastAnnouncedCaptures) {
       this.lastAnnouncedCaptures = this.scoring.successfulCaptures;
