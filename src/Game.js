@@ -550,10 +550,12 @@ export class Game {
     if (document.hidden && this.state.mode === GAME_MODES.PLAYING) {
       this.state.mode = GAME_MODES.PAUSED;
       this.visibilityPaused = true;
+      this.previousTime = null;
       this.input.clear();
     } else if (!document.hidden && this.visibilityPaused && this.state.mode === GAME_MODES.PAUSED) {
       this.state.mode = GAME_MODES.PLAYING;
       this.visibilityPaused = false;
+      this.previousTime = null;
     }
   }
 

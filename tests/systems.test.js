@@ -795,3 +795,35 @@ test("high-DPI sizing, touch controls, and visibility pause preserve game state"
   game.handleVisibilityChange();
   assert.equal(game.state.mode, GAME_MODES.PLAYING);
 });
+
+test("visibility resume does not charge hidden-tab time to the countdown", () => {
+  const originalDocument = globalThis.document;
+  globalThis.document = {
+    hidden: false,
+    addEventListener() {},
+    removeEventListener() {}
+  };
+  const game = createGame();
+  const initialTime = game.timer.remaining;
+  const requestFrame = globalThis.requestAnimationFrame;
+  const cancelFrame = globalThis.cancelAnimationFrame;
+  game.renderer.render = () => {};
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+
+  try {
+    game.start();
+    game.frame(1000);
+    globalThis.document.hidden = true;
+    game.handleVisibilityChange();
+    globalThis.document.hidden = false;
+    game.handleVisibilityChange();
+    game.frame(100000);
+    assert.equal(game.timer.remaining, initialTime);
+    game.stop();
+  } finally {
+    globalThis.requestAnimationFrame = requestFrame;
+    globalThis.cancelAnimationFrame = cancelFrame;
+    globalThis.document = originalDocument;
+  }
+});
