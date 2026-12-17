@@ -452,6 +452,26 @@ test("gamepad controls move, focus, adjust iris, capture, and pause", () => {
   assert.equal(game.state.mode, GAME_MODES.PLAYING);
 });
 
+test("gamepad D-pad navigates menus and A selects without repeating while held", () => {
+  const buttons = Array.from({ length: 16 }, () => ({ pressed: false }));
+  const game = createGame({ gamepads: [{ connected: true, axes: [0, 0], buttons }] });
+  game.state.mode = GAME_MODES.MENU;
+
+  buttons[13].pressed = true;
+  game.update(0);
+  assert.equal(game.menu.selectedButton(GAME_MODES.MENU).id, "instructions");
+  game.update(0);
+  assert.equal(game.menu.selectedButton(GAME_MODES.MENU).id, "instructions");
+
+  buttons[13].pressed = false;
+  game.update(0);
+  buttons[0].pressed = true;
+  game.update(0);
+  assert.equal(game.state.mode, GAME_MODES.INSTRUCTIONS);
+  game.update(0);
+  assert.equal(game.state.mode, GAME_MODES.INSTRUCTIONS);
+});
+
 test("aiming does not mutate the supplied movement vector", () => {
   const player = new Player();
   const movement = { x: 0, y: 1 };

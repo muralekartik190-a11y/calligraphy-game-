@@ -116,6 +116,7 @@ export class Game {
     this.lastAnnouncedCaptures = 0;
     this.lastAnnouncedMisses = 0;
     this.gamepadPauseLatch = false;
+    this.gamepadMenuInput = { up: false, down: false, left: false, right: false, select: false };
     this.running = false;
     this.destroyed = false;
     this.frameRequest = null;
@@ -177,9 +178,34 @@ export class Game {
 
   update(dt, elapsedTime = dt) {
     this.input.pollGamepad();
+    const modeAtStart = this.state.mode;
     const pausePressed = this.input.pausePressed;
     if (pausePressed && !this.gamepadPauseLatch) this.handleEscape();
     this.gamepadPauseLatch = pausePressed;
+    const menuInput = {
+      up: this.input.gamepadButtonPressed(12),
+      down: this.input.gamepadButtonPressed(13),
+      left: this.input.gamepadButtonPressed(14),
+      right: this.input.gamepadButtonPressed(15),
+      select: this.input.gamepadButtonPressed(0)
+    };
+    if (this.state.mode === modeAtStart && MENU_MODES.has(modeAtStart)) {
+      let direction = 0;
+      if (
+        menuInput.up && !this.gamepadMenuInput.up ||
+        menuInput.left && !this.gamepadMenuInput.left
+      ) direction = -1;
+      else if (
+        menuInput.down && !this.gamepadMenuInput.down ||
+        menuInput.right && !this.gamepadMenuInput.right
+      ) direction = 1;
+      if (direction) this.menu.moveSelection(this.state.mode, direction);
+      if (menuInput.select && !this.gamepadMenuInput.select) {
+        const selectedButton = this.menu.selectedButton(this.state.mode);
+        if (selectedButton) this.handleMenuAction(selectedButton.id);
+      }
+    }
+    this.gamepadMenuInput = menuInput;
     if (this.state.mode !== GAME_MODES.PLAYING) return;
     this.gameTime += dt;
     this.hazards.update(dt, this.level);
