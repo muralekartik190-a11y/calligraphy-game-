@@ -7,6 +7,7 @@ import { FocusSystem } from "../src/FocusSystem.js";
 import { Game } from "../src/Game.js";
 import { GAME_MODES } from "../src/GameModes.js";
 import { InkSpillSystem } from "../src/InkSpillSystem.js";
+import { InputManager } from "../src/InputManager.js";
 import { LevelManager } from "../src/LevelManager.js";
 import { MenuSystem } from "../src/MenuSystem.js";
 import { Player } from "../src/Player.js";
@@ -171,6 +172,42 @@ test("audio initialization failure does not interrupt gameplay input", () => {
   } finally {
     globalThis.window = originalWindow;
     console.warn = originalWarn;
+  }
+});
+
+test("input disposal unregisters keyboard, pointer, and canvas listeners", () => {
+  const registeredWindow = [];
+  const removedWindow = [];
+  const registeredCanvas = [];
+  const removedCanvas = [];
+  const originalWindow = globalThis.window;
+  const eventTarget = {
+    addEventListener: (type, handler) => registeredWindow.push([type, handler]),
+    removeEventListener: (type, handler) => removedWindow.push([type, handler])
+  };
+  const canvas = {
+    addEventListener: (type, handler) => registeredCanvas.push([type, handler]),
+    removeEventListener: (type, handler) => removedCanvas.push([type, handler])
+  };
+  globalThis.window = eventTarget;
+
+  try {
+    const input = new InputManager(canvas, {
+      onGesture() {},
+      onMenuKey() { return false; },
+      onRestart() {},
+      onPause() {},
+      onPointerClick() {},
+      onAdjustRadius() {}
+    });
+    input.keys.add("w");
+    input.dispose();
+
+    assert.deepEqual(removedWindow, registeredWindow);
+    assert.deepEqual(removedCanvas, registeredCanvas);
+    assert.equal(input.keys.size, 0);
+  } finally {
+    globalThis.window = originalWindow;
   }
 });
 

@@ -149,6 +149,16 @@ export class Game {
     this.frameRequest = null;
   }
 
+  async destroy() {
+    this.stop();
+    window.removeEventListener?.("resize", this.resizeHandler);
+    if (typeof document !== "undefined") {
+      document.removeEventListener?.("visibilitychange", this.visibilityHandler);
+    }
+    this.input.dispose();
+    await this.audio.close();
+  }
+
   update(dt, elapsedTime = dt) {
     if (this.state.mode !== GAME_MODES.PLAYING) return;
     this.gameTime += dt;

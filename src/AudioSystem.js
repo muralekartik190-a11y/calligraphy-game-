@@ -81,4 +81,16 @@ export class AudioSystem {
       this.master.gain.setTargetAtTime(this.volume, this.context.currentTime, 0.025);
     }
   }
+
+  async close() {
+    if (!this.context) return;
+    const context = this.context;
+    this.context = null;
+    this.master = null;
+    try {
+      await context.close();
+    } catch (error) {
+      console.warn("Web Audio could not be closed cleanly.", error);
+    }
+  }
 }

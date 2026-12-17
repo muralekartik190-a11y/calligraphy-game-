@@ -13,25 +13,26 @@ export class InputManager {
     this.touchPointerId = null;
     this.touchDragged = false;
     this.handlers = handlers;
+    this.eventTarget = window;
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleKeyUp = this.handleKeyUp.bind(this);
+    this.handleWindowBlur = () => this.clear();
+    this.handleContextMenu = (event) => event.preventDefault();
     this.handlePointerMove = this.handlePointerMove.bind(this);
     this.handlePointerDown = this.handlePointerDown.bind(this);
     this.handlePointerUp = this.handlePointerUp.bind(this);
     this.handlePointerCancel = this.handlePointerCancel.bind(this);
     this.handleWheel = this.handleWheel.bind(this);
 
-    window.addEventListener("keydown", this.handleKeyDown);
-    window.addEventListener("keyup", this.handleKeyUp);
-    window.addEventListener("blur", () => {
-      this.clear();
-    });
+    this.eventTarget.addEventListener("keydown", this.handleKeyDown);
+    this.eventTarget.addEventListener("keyup", this.handleKeyUp);
+    this.eventTarget.addEventListener("blur", this.handleWindowBlur);
     canvas.addEventListener("pointermove", this.handlePointerMove);
     canvas.addEventListener("pointerdown", this.handlePointerDown);
     canvas.addEventListener("pointerup", this.handlePointerUp);
     canvas.addEventListener("pointercancel", this.handlePointerCancel);
     canvas.addEventListener("wheel", this.handleWheel, { passive: false });
-    canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+    canvas.addEventListener("contextmenu", this.handleContextMenu);
   }
 
   handleKeyDown(event) {
@@ -66,6 +67,19 @@ export class InputManager {
     this.touchOrigin = null;
     this.touchPointerId = null;
     this.touchDragged = false;
+  }
+
+  dispose() {
+    this.eventTarget.removeEventListener("keydown", this.handleKeyDown);
+    this.eventTarget.removeEventListener("keyup", this.handleKeyUp);
+    this.eventTarget.removeEventListener("blur", this.handleWindowBlur);
+    this.canvas.removeEventListener("pointermove", this.handlePointerMove);
+    this.canvas.removeEventListener("pointerdown", this.handlePointerDown);
+    this.canvas.removeEventListener("pointerup", this.handlePointerUp);
+    this.canvas.removeEventListener("pointercancel", this.handlePointerCancel);
+    this.canvas.removeEventListener("wheel", this.handleWheel);
+    this.canvas.removeEventListener("contextmenu", this.handleContextMenu);
+    this.clear();
   }
 
   updatePointer(event) {
