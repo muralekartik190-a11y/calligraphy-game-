@@ -20,6 +20,7 @@ function createGame({
   start = true,
   dpr = 1,
   coarse = false,
+  reducedMotion = false,
   touchControls = null,
   storage,
   denyStorage = false,
@@ -28,7 +29,7 @@ function createGame({
   const mockWindow = {
     addEventListener() {},
     devicePixelRatio: dpr,
-    matchMedia: () => ({ matches: coarse })
+    matchMedia: (query) => ({ matches: query.includes("prefers-reduced-motion") ? reducedMotion : coarse })
   };
   if (denyStorage) {
     Object.defineProperty(mockWindow, "localStorage", {
@@ -250,6 +251,20 @@ test("accessible status announces mode and capture changes without repeating", (
   const message = statusElement.textContent;
   game.announceStatus();
   assert.equal(statusElement.textContent, message);
+});
+
+test("reduced-motion preference disables decorative renderer animation", () => {
+  const game = createGame({ start: false, reducedMotion: true });
+  game.renderer.drawBackground = () => {};
+  game.renderer.drawParticles = () => {
+    assert.fail("Decorative particles should be disabled.");
+  };
+  game.menu.draw = () => {};
+
+  game.renderer.render(game.state, 0.5);
+
+  assert.equal(game.renderer.reducedMotion, true);
+  assert.equal(game.renderer.elapsed, 0);
 });
 
 test("pointer coordinates scale to the game and stay within the canvas", () => {

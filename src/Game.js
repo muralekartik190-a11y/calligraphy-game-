@@ -52,7 +52,8 @@ export class Game {
     this.touchEnabled = Boolean(
       window.matchMedia?.("(pointer: coarse)").matches || "ontouchstart" in window
     );
-    this.renderer = new Renderer(this.ctx, this.menu);
+    this.reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    this.renderer = new Renderer(this.ctx, this.menu, { reducedMotion: this.reducedMotion });
     const focusResult = this.withCapturePermission(this.focusSystem.evaluate(
       this.player,
       this.aperture,

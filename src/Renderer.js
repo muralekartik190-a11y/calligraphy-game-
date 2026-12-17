@@ -11,10 +11,11 @@ const GAMEPLAY_MODES = new Set([
 ]);
 
 export class Renderer {
-  constructor(ctx, menuSystem) {
+  constructor(ctx, menuSystem, options = {}) {
     this.ctx = ctx;
     this.hud = new HUD();
     this.menuSystem = menuSystem;
+    this.reducedMotion = options.reducedMotion || false;
     this.backgroundCanvas = null;
     this.backgroundCtx = null;
     this.backgroundLevel = null;
@@ -35,9 +36,9 @@ export class Renderer {
   }
 
   render(state, dt) {
-    this.elapsed += dt;
+    if (!this.reducedMotion) this.elapsed += dt;
     this.drawBackground(state.level);
-    this.drawParticles();
+    if (!this.reducedMotion) this.drawParticles();
     if (GAMEPLAY_MODES.has(state.mode)) {
       this.drawInkSpills(state.hazards);
       this.drawTargets(state.targets.targets, state.focusResult);
