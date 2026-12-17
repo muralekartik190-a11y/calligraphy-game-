@@ -63,6 +63,7 @@ export class Game {
       selectedLevel: 1,
       score: 0,
       highScore: this.progress.highScore,
+      completedLevels: [...this.progress.completedLevels],
       feedback: {
         aligned: false,
         classification: focusResult.classification,
@@ -237,12 +238,16 @@ export class Game {
     this.targets.despawn(result.target.id);
     const levelChanged = this.level.capture(result.target);
     if (this.level.complete) {
+      this.progress.completeLevel(2);
+      this.state.completedLevels = [...this.progress.completedLevels];
       this.state.feedback = { aligned: true, classification: "perfect", text: "A COMPLETE STUDY" };
       this.state.mode = GAME_MODES.GAME_COMPLETE;
       this.audio.play("victory");
       return;
     }
     if (levelChanged) {
+      this.progress.completeLevel(1);
+      this.state.completedLevels = [...this.progress.completedLevels];
       this.targets.syncLevel(this.level);
       this.timer.configureLevel(this.level.difficulty.timeLimit, this.level.difficulty.maxTime);
       this.hazards.update(0, this.level);

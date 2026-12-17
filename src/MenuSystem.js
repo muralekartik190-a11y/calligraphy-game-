@@ -220,6 +220,8 @@ export class MenuSystem {
     if (button.id === "mute") return `SOUND: ${state.audio.muted ? "OFF" : "ON"}`;
     if (button.id === "volumeDown") return `VOLUME −`;
     if (button.id === "volumeUp") return `VOLUME +`;
+    if (button.id === "level1" && state.completedLevels.includes(1)) return `${button.label} · CLEARED`;
+    if (button.id === "level2" && state.completedLevels.includes(2)) return `${button.label} · CLEARED`;
     return button.label;
   }
 }

@@ -119,6 +119,8 @@ test("high scores persist and never decrease", () => {
 
   assert.equal(progress.recordScore(120), true);
   assert.equal(progress.recordScore(80), false);
+  progress.completeLevel(1);
+  assert.deepEqual(new ProgressStore(storage).completedLevels, [1]);
   assert.equal(new ProgressStore(storage).highScore, 120);
 });
 
@@ -402,6 +404,9 @@ test("every menu button has a clickable hit area and level one starts from its b
       );
     }
   }
+  const completedLevel = menu.buttons(GAME_MODES.LEVEL_SELECT)
+    .find((button) => button.id === "level2");
+  assert.match(menu.buttonLabel(completedLevel, { completedLevels: [2] }), /CLEARED$/);
 
   const game = createGame({ start: false });
   game.handleMenuAction("play");
@@ -422,6 +427,7 @@ test("level completion, game completion, retry, and replay screens have working 
     game.capture();
   }
   assert.equal(game.state.mode, GAME_MODES.LEVEL_COMPLETE);
+  assert.deepEqual(game.state.completedLevels, [1]);
   game.handleMenuAction("continue");
 
   for (let capture = 0; capture < 6; capture += 1) {
@@ -432,6 +438,7 @@ test("level completion, game completion, retry, and replay screens have working 
     game.capture();
   }
   assert.equal(game.state.mode, GAME_MODES.GAME_COMPLETE);
+  assert.deepEqual(game.state.completedLevels, [1, 2]);
   game.handleMenuAction("replay");
   assert.equal(game.state.mode, GAME_MODES.PLAYING);
   assert.equal(game.level.level, 1);

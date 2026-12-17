@@ -46,6 +46,7 @@ score.
 
 ## Saved data
 
-The high score is stored in browser `localStorage` on the current device and
-browser profile. If browser storage is unavailable or disabled, the game remains
-playable but the score will not persist.
+The high score and completed-level markers are stored in browser `localStorage`
+on the current device and browser profile. Cleared levels are marked in level
+selection. If browser storage is unavailable or disabled, the game remains
+playable but progress will not persist.
