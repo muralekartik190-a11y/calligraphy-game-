@@ -106,6 +106,8 @@ export class Game {
     this.lastAnnouncedMode = null;
     this.lastAnnouncedCaptures = 0;
     this.lastAnnouncedMisses = 0;
+    this.running = false;
+    this.frameRequest = null;
     this.frame = this.frame.bind(this);
   }
 
@@ -120,10 +122,13 @@ export class Game {
   }
 
   start() {
-    requestAnimationFrame(this.frame);
+    if (this.running) return;
+    this.running = true;
+    this.frameRequest = requestAnimationFrame(this.frame);
   }
 
   frame(timestamp) {
+    if (!this.running) return;
     const elapsedTime = this.previousTime === null
       ? 0
       : Math.max(0, (timestamp - this.previousTime) / 1000);
@@ -134,7 +139,14 @@ export class Game {
     this.updateTouchControls();
     this.announceStatus();
     this.renderer.render(this.state, dt);
-    requestAnimationFrame(this.frame);
+    if (this.running) this.frameRequest = requestAnimationFrame(this.frame);
+  }
+
+  stop() {
+    if (!this.running) return;
+    this.running = false;
+    if (this.frameRequest !== null) cancelAnimationFrame(this.frameRequest);
+    this.frameRequest = null;
   }
 
   update(dt, elapsedTime = dt) {

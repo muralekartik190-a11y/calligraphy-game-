@@ -390,17 +390,52 @@ test("countdown uses elapsed time when simulation frames are capped", () => {
   const game = createGame();
   const initialTime = game.timer.remaining;
   const requestFrame = globalThis.requestAnimationFrame;
+  const cancelFrame = globalThis.cancelAnimationFrame;
+  const callbacks = [];
   game.renderer.render = () => {};
-  globalThis.requestAnimationFrame = () => {};
+  globalThis.requestAnimationFrame = (callback) => {
+    callbacks.push(callback);
+    return callbacks.length;
+  };
+  globalThis.cancelAnimationFrame = () => {};
 
   try {
-    game.frame(1000);
-    game.frame(1100);
+    game.start();
+    callbacks.shift()(1000);
+    callbacks.shift()(1100);
+    game.stop();
   } finally {
     globalThis.requestAnimationFrame = requestFrame;
+    globalThis.cancelAnimationFrame = cancelFrame;
   }
 
   assert.ok(Math.abs(game.timer.remaining - (initialTime - 0.1)) < 1e-10);
+});
+
+test("animation loop start and stop are idempotent", () => {
+  const game = createGame();
+  const requestFrame = globalThis.requestAnimationFrame;
+  const cancelFrame = globalThis.cancelAnimationFrame;
+  const callbacks = [];
+  const cancelled = [];
+  globalThis.requestAnimationFrame = (callback) => {
+    callbacks.push(callback);
+    return callbacks.length;
+  };
+  globalThis.cancelAnimationFrame = (id) => cancelled.push(id);
+
+  try {
+    game.start();
+    game.start();
+    assert.equal(callbacks.length, 1);
+    game.stop();
+    game.stop();
+    assert.deepEqual(cancelled, [1]);
+    assert.equal(game.running, false);
+  } finally {
+    globalThis.requestAnimationFrame = requestFrame;
+    globalThis.cancelAnimationFrame = cancelFrame;
+  }
 });
 
 test("menu navigation, settings, pause, restart, and level selection work", () => {
