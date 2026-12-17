@@ -32,6 +32,7 @@ function createGame({
   start = true,
   dpr = 1,
   coarse = false,
+  anyCoarse = coarse,
   reducedMotion = false,
   touchControls = null,
   storage,
@@ -42,7 +43,13 @@ function createGame({
     addEventListener() {},
     removeEventListener() {},
     devicePixelRatio: dpr,
-    matchMedia: (query) => ({ matches: query.includes("prefers-reduced-motion") ? reducedMotion : coarse })
+    matchMedia: (query) => ({
+      matches: query.includes("prefers-reduced-motion")
+        ? reducedMotion
+        : query.includes("any-pointer")
+          ? anyCoarse
+          : coarse
+    })
   };
   if (denyStorage) {
     Object.defineProperty(mockWindow, "localStorage", {
@@ -828,6 +835,12 @@ test("high-DPI sizing, touch controls, and visibility pause preserve game state"
   globalThis.document.hidden = false;
   game.handleVisibilityChange();
   assert.equal(game.state.mode, GAME_MODES.PLAYING);
+});
+
+test("touch controls are enabled when a hybrid device has any coarse pointer", () => {
+  const game = createGame({ coarse: false, anyCoarse: true });
+
+  assert.equal(game.touchEnabled, true);
 });
 
 test("visibility resume does not charge hidden-tab time to the countdown", () => {

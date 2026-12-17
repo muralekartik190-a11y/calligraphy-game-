@@ -112,7 +112,7 @@ canvas:focus-visible {
   .footer-note { font-size: 7px; }
 }
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .touch-controls:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

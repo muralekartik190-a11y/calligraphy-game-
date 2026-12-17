@@ -50,7 +50,7 @@ export class Game {
     this.touchControls = options.touchControls || null;
     this.statusElement = options.statusElement || null;
     this.touchEnabled = Boolean(
-      window.matchMedia?.("(pointer: coarse)").matches || "ontouchstart" in window
+      window.matchMedia?.("(any-pointer: coarse)").matches || "ontouchstart" in window
     );
     this.reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
     this.renderer = new Renderer(this.ctx, this.menu, { reducedMotion: this.reducedMotion });
