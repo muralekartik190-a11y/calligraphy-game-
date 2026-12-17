@@ -135,6 +135,22 @@ test("high scores persist and never decrease", () => {
   assert.equal(new ProgressStore(storage).highScore, 120);
 });
 
+test("audio preferences persist and are restored by a new game", () => {
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value)
+  };
+  const game = createGame({ start: false, storage });
+
+  game.handleMenuAction("mute");
+  game.handleMenuAction("volumeDown");
+
+  const restored = createGame({ start: false, storage });
+  assert.equal(restored.audio.muted, true);
+  assert.ok(Math.abs(restored.audio.volume - 0.25) < 1e-10);
+});
+
 test("game starts when browser storage access is denied", () => {
   const originalWarn = console.warn;
   console.warn = () => {};

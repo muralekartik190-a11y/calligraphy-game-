@@ -46,7 +46,7 @@ export class Game {
     this.hazards.update(0, this.level);
     this.tutorialSystem = new TutorialSystem();
     this.menu = new MenuSystem();
-    this.audio = new AudioSystem();
+    this.audio = new AudioSystem(this.progress.settings);
     this.touchControls = options.touchControls || null;
     this.statusElement = options.statusElement || null;
     this.touchEnabled = Boolean(
@@ -362,16 +362,23 @@ export class Game {
         break;
       case "mute":
         this.audio.toggleMuted();
+        this.persistAudioSettings();
         break;
       case "volumeDown":
         this.audio.setVolume(this.audio.volume - 0.1);
+        this.persistAudioSettings();
         break;
       case "volumeUp":
         this.audio.setVolume(this.audio.volume + 0.1);
+        this.persistAudioSettings();
         break;
       default:
         throw new Error(`Unknown menu action: ${action}`);
     }
+  }
+
+  persistAudioSettings() {
+    this.progress.setAudioSettings(this.audio.volume, this.audio.muted);
   }
 
   startLevel(levelNumber) {

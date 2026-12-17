@@ -14,6 +14,7 @@ export class ProgressStore {
     this.storage = storage;
     this.highScore = 0;
     this.completedLevels = [];
+    this.settings = { volume: 0.35, muted: false };
     if (!storage) return;
 
     try {
@@ -25,6 +26,15 @@ export class ProgressStore {
         this.completedLevels = [...new Set(
           saved.completedLevels.filter((level) => level === 1 || level === 2)
         )].sort();
+      }
+      if (saved.settings && typeof saved.settings === "object") {
+        if (Number.isFinite(saved.settings.volume) &&
+          saved.settings.volume >= 0 && saved.settings.volume <= 1) {
+          this.settings.volume = saved.settings.volume;
+        }
+        if (typeof saved.settings.muted === "boolean") {
+          this.settings.muted = saved.settings.muted;
+        }
       }
     } catch (error) {
       console.warn("Saved game progress could not be loaded.", error);
@@ -53,12 +63,23 @@ export class ProgressStore {
     return true;
   }
 
+  setAudioSettings(volume, muted) {
+    if (!Number.isFinite(volume) || volume < 0 || volume > 1 || typeof muted !== "boolean") {
+      throw new RangeError("Audio settings must use a volume from 0 to 1 and a boolean mute state.");
+    }
+    if (this.settings.volume === volume && this.settings.muted === muted) return false;
+    this.settings = { volume, muted };
+    this.save();
+    return true;
+  }
+
   save() {
     if (!this.storage) return;
     try {
       this.storage.setItem(STORAGE_KEY, JSON.stringify({
         highScore: this.highScore,
-        completedLevels: this.completedLevels
+        completedLevels: this.completedLevels,
+        settings: this.settings
       }));
     } catch (error) {
       console.warn("Game progress could not be saved.", error);

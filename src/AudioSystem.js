@@ -9,11 +9,11 @@ const SOUNDS = {
 };
 
 export class AudioSystem {
-  constructor() {
+  constructor(settings = {}) {
     this.context = null;
     this.master = null;
-    this.volume = 0.35;
-    this.muted = false;
+    this.volume = settings.volume ?? 0.35;
+    this.muted = settings.muted ?? false;
     this.lastPlayed = new Map();
   }
 
