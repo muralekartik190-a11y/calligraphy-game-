@@ -8,7 +8,7 @@ import { InkSpillSystem } from "./InkSpillSystem.js";
 import { LevelManager } from "./LevelManager.js";
 import { MenuSystem } from "./MenuSystem.js";
 import { Player } from "./Player.js";
-import { ProgressStore } from "./ProgressStore.js";
+import { getBrowserStorage, ProgressStore } from "./ProgressStore.js";
 import { Renderer } from "./Renderer.js";
 import { ScoringSystem } from "./ScoringSystem.js";
 import { TargetManager } from "./TargetManager.js";
@@ -40,7 +40,7 @@ export class Game {
     this.targets = new TargetManager(this.level);
     this.focusSystem = new FocusSystem();
     this.scoring = new ScoringSystem();
-    this.progress = new ProgressStore(options.storage || window.localStorage);
+    this.progress = new ProgressStore(options.storage ?? getBrowserStorage());
     this.effects = new VisualEffects();
     this.hazards = new InkSpillSystem();
     this.hazards.update(0, this.level);

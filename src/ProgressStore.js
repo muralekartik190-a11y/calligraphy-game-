@@ -1,5 +1,14 @@
 const STORAGE_KEY = "g1197.calligraphy-aperture.progress";
 
+export function getBrowserStorage() {
+  try {
+    return typeof window === "undefined" ? undefined : window.localStorage;
+  } catch (error) {
+    console.warn("Browser storage is unavailable; progress will not persist.", error);
+    return undefined;
+  }
+}
+
 export class ProgressStore {
   constructor(storage) {
     this.storage = storage;

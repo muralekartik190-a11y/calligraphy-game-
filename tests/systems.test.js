@@ -14,12 +14,20 @@ import { ScoringSystem } from "../src/ScoringSystem.js";
 import { TargetManager } from "../src/TargetManager.js";
 import { Timer } from "../src/Timer.js";
 
-function createGame({ start = true, dpr = 1, coarse = false, touchControls = null, storage } = {}) {
-  globalThis.window = {
+function createGame({ start = true, dpr = 1, coarse = false, touchControls = null, storage, denyStorage = false } = {}) {
+  const mockWindow = {
     addEventListener() {},
     devicePixelRatio: dpr,
     matchMedia: () => ({ matches: coarse })
   };
+  if (denyStorage) {
+    Object.defineProperty(mockWindow, "localStorage", {
+      get() {
+        throw new Error("storage denied");
+      }
+    });
+  }
+  globalThis.window = mockWindow;
   const canvas = {
     width: 960,
     height: 600,
@@ -112,6 +120,18 @@ test("high scores persist and never decrease", () => {
   assert.equal(progress.recordScore(120), true);
   assert.equal(progress.recordScore(80), false);
   assert.equal(new ProgressStore(storage).highScore, 120);
+});
+
+test("game starts when browser storage access is denied", () => {
+  const originalWarn = console.warn;
+  console.warn = () => {};
+
+  try {
+    const game = createGame({ denyStorage: true });
+    assert.equal(game.state.highScore, 0);
+  } finally {
+    console.warn = originalWarn;
+  }
 });
 
 test("pointer coordinates scale to the game and stay within the canvas", () => {
