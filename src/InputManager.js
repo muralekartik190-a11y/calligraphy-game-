@@ -1,5 +1,6 @@
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 600;
+const TOUCH_DIRECTIONS = new Set(["up", "down", "left", "right"]);
 
 export class InputManager {
   constructor(canvas, handlers) {
@@ -56,6 +57,9 @@ export class InputManager {
   }
 
   setTouchMovement(direction, pressed) {
+    if (!TOUCH_DIRECTIONS.has(direction)) {
+      throw new RangeError(`Unsupported touch movement direction: ${direction}`);
+    }
     if (pressed) this.touchMovement.add(direction);
     else this.touchMovement.delete(direction);
   }

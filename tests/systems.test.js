@@ -404,6 +404,13 @@ test("canvas touch gesture ignores secondary pointers until the active touch end
   assert.equal(clicks, 1);
 });
 
+test("touch movement rejects unsupported directions", () => {
+  const game = createGame({ start: false });
+
+  assert.throws(() => game.input.setTouchMovement("diagonal", true), /Unsupported touch movement/);
+  assert.equal(game.input.touchMovement.size, 0);
+});
+
 test("aiming does not mutate the supplied movement vector", () => {
   const player = new Player();
   const movement = { x: 0, y: 1 };
