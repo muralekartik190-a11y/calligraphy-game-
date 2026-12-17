@@ -39,17 +39,20 @@ function createGame({
   denyStorage = false,
   statusElement = null
 } = {}) {
+  const motionPreference = {
+    matches: reducedMotion,
+    addEventListener(_type, handler) {
+      this.changeHandler = handler;
+    },
+    removeEventListener() {}
+  };
   const mockWindow = {
     addEventListener() {},
     removeEventListener() {},
     devicePixelRatio: dpr,
-    matchMedia: (query) => ({
-      matches: query.includes("prefers-reduced-motion")
-        ? reducedMotion
-        : query.includes("any-pointer")
-          ? anyCoarse
-          : coarse
-    })
+    matchMedia: (query) => query.includes("prefers-reduced-motion")
+      ? motionPreference
+      : { matches: query.includes("any-pointer") ? anyCoarse : coarse }
   };
   if (denyStorage) {
     Object.defineProperty(mockWindow, "localStorage", {
@@ -335,6 +338,15 @@ test("reduced-motion preference disables decorative renderer animation", () => {
 
   assert.equal(game.renderer.reducedMotion, true);
   assert.equal(game.renderer.elapsed, 0);
+});
+
+test("renderer follows live reduced-motion preference changes", () => {
+  const game = createGame({ start: false });
+
+  game.motionPreference.changeHandler({ matches: true });
+
+  assert.equal(game.reducedMotion, true);
+  assert.equal(game.renderer.reducedMotion, true);
 });
 
 test("background particles wrap correctly after long sessions", () => {

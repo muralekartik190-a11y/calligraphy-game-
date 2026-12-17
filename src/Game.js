@@ -52,8 +52,14 @@ export class Game {
     this.touchEnabled = Boolean(
       window.matchMedia?.("(any-pointer: coarse)").matches || "ontouchstart" in window
     );
-    this.reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    this.motionPreference = window.matchMedia?.("(prefers-reduced-motion: reduce)") || null;
+    this.reducedMotion = Boolean(this.motionPreference?.matches);
     this.renderer = new Renderer(this.ctx, this.menu, { reducedMotion: this.reducedMotion });
+    this.motionPreferenceHandler = (event) => {
+      this.reducedMotion = event.matches;
+      this.renderer.reducedMotion = this.reducedMotion;
+    };
+    this.motionPreference?.addEventListener?.("change", this.motionPreferenceHandler);
     const focusResult = this.withCapturePermission(this.focusSystem.evaluate(
       this.player,
       this.aperture,
@@ -162,6 +168,7 @@ export class Game {
     if (typeof document !== "undefined") {
       document.removeEventListener?.("visibilitychange", this.visibilityHandler);
     }
+    this.motionPreference?.removeEventListener?.("change", this.motionPreferenceHandler);
     this.input.dispose();
     await this.audio.close();
   }
